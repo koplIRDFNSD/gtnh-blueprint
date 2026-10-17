@@ -8,3 +8,4 @@ export { Palette, type PaletteProps } from "./Palette";
 export { BLOCKS, search, lookup, blockKey, type CatalogBlock, type Shape } from "./catalog";
 export type { Vec3, Facing } from "./model";
 export { gradientBlocks, type GradientPool } from "./gradient";
+export { buildGrid, type Grid } from "./model";
