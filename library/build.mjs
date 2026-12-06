@@ -12,7 +12,7 @@ const globalReact = {
     build.onResolve({ filter: /^react\/jsx-runtime$/ }, () => ({ path: "react-jsx-runtime", namespace: "react-global" }));
     build.onLoad({ filter: /.*/, namespace: "react-global" }, (args) => ({
       contents: `module.exports = ${args.path === "react-jsx-runtime"
-        ? `(() => { const R = (typeof window !== "undefined" && window.React) || require("./noop-shim.js"); ` +
+        ? `(() => { const R = (typeof window !== "undefined" && window.React) || { Fragment: Symbol.for("react.fragment") }; ` +
           `function jsx(type, props, key) { const c = []; if (props.children !== undefined) c.push(props.children); ` +
           `return { $$typeof: Symbol.for("react.element"), type, key: key === undefined ? null : "" + key, ref: props.ref || null, props: { ...props, children: c.length <= 1 ? c[0] : c }, _owner: null }; } ` +
           `return { jsx, jsxs: jsx, Fragment: R.Fragment }; })()`
