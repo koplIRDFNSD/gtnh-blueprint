@@ -2,7 +2,7 @@
 // Open orbital framework with a central glass core and six industrial pads.
 // Declarative JSX only; shared by the browser preview and schematic exporter.
 
-const { Structure, Fill, Block } = window.GtnhBlueprint;
+const { Structure, Fill, Block, Hollow, Air } = window.GtnhBlueprint;
 
 const SIZE_X = 192;
 const SIZE_Y = 80;
@@ -106,18 +106,9 @@ function platform(angle, radius, padRadius, y) {
   }
 }
 
-// 1) A single thin outer ring replaces the old solid foundation and upper ring.
-ring(86, 2, 8, BLOCK.ring, "outer-orbit");
-ring(33, 2, DECK_Y, BLOCK.accent, "core-docking-ring");
-
-// 2) Six slim radial walkways connect the core to six independent work pads.
-for (let i = 0; i < 6; i++) {
-  const angle = (Math.PI * 2 * i) / 6;
-  radialWalkway(angle, 31, 65, DECK_Y, 5, BLOCK.deck);
-  platform(angle, 69, 11, DECK_Y);
-  // Light outer tie-beams connect each pad to the orbital ring.
-  radialWalkway(angle, 80, 85, 8, 2, BLOCK.ring);
-}
+// 1) A single lightweight orbital ring frames the station.
+// No broad lower deck and no separate circular pads.
+ring(86, 2, 12, BLOCK.ring, "outer-orbit");
 
 // 3) Restore the original NEXUS sphere silhouette: fuller glass shell,
 // eight structural meridians, and three reinforcement belts.
@@ -149,6 +140,84 @@ for (let i = 0; i < 8; i++) {
   parts.push(<Block key={key("core-light")} block={BLOCK.light}
     at={[x, SPHERE_Y, z]} />);
 }
+
+
+// 5) Four enclosed radial transit tunnels grow directly out of the sphere.
+// Each tunnel is a hollow shell: floor, roof and side walls only, with a
+// 9x9 clear interior. Glass bands break up the metal walls.
+// Portals are cut through the sphere shell and the far end caps are opened
+// for future industrial halls.
+
+function addTunnelEastWest(fromX, toX, entrySide, prefix) {
+  const z0 = CZ - 5;
+  const z1 = CZ + 5;
+  parts.push(<Hollow key={key(prefix)} block={BLOCK.ring}
+    from={[fromX, SPHERE_Y - 5, z0]}
+    to={[toX, SPHERE_Y + 5, z1]} />);
+  // Long side windows; the roof, floor and structural corners remain metal.
+  const a = Math.min(fromX, toX) + 10;
+  const b = Math.max(fromX, toX) - 10;
+  parts.push(
+    <Fill key={key(prefix + "-glass-a")} block={BLOCK.glass}
+      from={[a, SPHERE_Y - 2, z0]} to={[b, SPHERE_Y + 2, z0]} />,
+    <Fill key={key(prefix + "-glass-b")} block={BLOCK.glass}
+      from={[a, SPHERE_Y - 2, z1]} to={[b, SPHERE_Y + 2, z1]} />
+  );
+  // Open the connection into the sphere and the future expansion end.
+  if (entrySide === "east") {
+    parts.push(<Air key={key(prefix + "-sphere-port")}
+      from={[CX + 23, SPHERE_Y - 4, CZ - 4]}
+      to={[CX + 29, SPHERE_Y + 4, CZ + 4]} />);
+    parts.push(<Air key={key(prefix + "-terminal")}
+      from={[toX - 1, SPHERE_Y - 4, CZ - 4]}
+      to={[toX, SPHERE_Y + 4, CZ + 4]} />);
+  } else {
+    parts.push(<Air key={key(prefix + "-sphere-port")}
+      from={[CX - 29, SPHERE_Y - 4, CZ - 4]}
+      to={[CX - 23, SPHERE_Y + 4, CZ + 4]} />);
+    parts.push(<Air key={key(prefix + "-terminal")}
+      from={[fromX, SPHERE_Y - 4, CZ - 4]}
+      to={[fromX + 1, SPHERE_Y + 4, CZ + 4]} />);
+  }
+}
+
+function addTunnelNorthSouth(fromZ, toZ, entrySide, prefix) {
+  const x0 = CX - 5;
+  const x1 = CX + 5;
+  parts.push(<Hollow key={key(prefix)} block={BLOCK.ring}
+    from={[x0, SPHERE_Y - 5, fromZ]}
+    to={[x1, SPHERE_Y + 5, toZ]} />);
+  const a = Math.min(fromZ, toZ) + 10;
+  const b = Math.max(fromZ, toZ) - 10;
+  parts.push(
+    <Fill key={key(prefix + "-glass-a")} block={BLOCK.glass}
+      from={[x0, SPHERE_Y - 2, a]} to={[x0, SPHERE_Y + 2, b]} />,
+    <Fill key={key(prefix + "-glass-b")} block={BLOCK.glass}
+      from={[x1, SPHERE_Y - 2, a]} to={[x1, SPHERE_Y + 2, b]} />
+  );
+  if (entrySide === "south") {
+    parts.push(<Air key={key(prefix + "-sphere-port")}
+      from={[CX - 4, SPHERE_Y - 4, CZ + 23]}
+      to={[CX + 4, SPHERE_Y + 4, CZ + 29]} />);
+    parts.push(<Air key={key(prefix + "-terminal")}
+      from={[CX - 4, SPHERE_Y - 4, toZ - 1]}
+      to={[CX + 4, SPHERE_Y + 4, toZ]} />);
+  } else {
+    parts.push(<Air key={key(prefix + "-sphere-port")}
+      from={[CX - 4, SPHERE_Y - 4, CZ - 29]}
+      to={[CX + 4, SPHERE_Y + 4, CZ - 23]} />);
+    parts.push(<Air key={key(prefix + "-terminal")}
+      from={[CX - 4, SPHERE_Y - 4, fromZ]}
+      to={[CX + 4, SPHERE_Y + 4, fromZ + 1]} />);
+  }
+}
+
+// East / west and north / south corridors. Their open ends are reserved
+// as connection points for the industrial modules designed in later passes.
+addTunnelEastWest(119, 178, "east", "east-tunnel");
+addTunnelEastWest(12, 71, "west", "west-tunnel");
+addTunnelNorthSouth(12, 71, "north", "north-tunnel");
+addTunnelNorthSouth(119, 178, "south", "south-tunnel");
 
 export default function Design() {
   return (
