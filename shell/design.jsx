@@ -11,7 +11,7 @@ const CX = 95;
 const CZ = 95;
 const DECK_Y = 13;
 const SPHERE_Y = 40;
-const SPHERE_R = 26;
+const SPHERE_R = 28;
 
 const BLOCK = {
   ring: "minecraft:iron_block@0",
@@ -119,27 +119,33 @@ for (let i = 0; i < 6; i++) {
   radialWalkway(angle, 80, 85, 8, 2, BLOCK.ring);
 }
 
-// 3) Central glass core: one-block shell, no bulky external support columns.
-sphereShell(SPHERE_R, 1, SPHERE_Y, BLOCK.glass);
+// 3) Restore the original NEXUS sphere silhouette: fuller glass shell,
+// eight structural meridians, and three reinforcement belts.
+// The surrounding station remains lightweight and column-free.
+sphereShell(SPHERE_R, 2, SPHERE_Y, BLOCK.glass);
 
-// Six narrow meridian traces add structure without thick 3x3 ribs.
-for (let i = 0; i < 6; i++) {
-  const angle = (Math.PI * 2 * i) / 6;
-  for (let dy = -SPHERE_R + 2; dy <= SPHERE_R - 2; dy++) {
+for (let i = 0; i < 8; i++) {
+  const angle = (Math.PI * 2 * i) / 8;
+  for (let dy = -SPHERE_R + 1; dy < SPHERE_R; dy++) {
     const sliceR = Math.sqrt(SPHERE_R * SPHERE_R - dy * dy);
     const x = Math.round(CX + Math.cos(angle) * sliceR);
     const z = Math.round(CZ + Math.sin(angle) * sliceR);
-    parts.push(<Block key={key("core-meridian")} block={BLOCK.ring}
-      at={[x, SPHERE_Y + dy, z]} />);
+    parts.push(<Fill key={key("core-meridian")} block={BLOCK.ring}
+      from={[x - 1, SPHERE_Y + dy, z - 1]}
+      to={[x + 1, SPHERE_Y + dy, z + 1]} />);
   }
 }
 
-// 4) A single equatorial ring and restrained internal lighting.
-ring(27, 1, SPHERE_Y, BLOCK.ring, "core-equator");
-for (let i = 0; i < 6; i++) {
-  const angle = (Math.PI * 2 * i) / 6;
-  const x = Math.round(CX + Math.cos(angle) * 10);
-  const z = Math.round(CZ + Math.sin(angle) * 10);
+// 4) Original equatorial and upper/lower collar arrangement.
+ring(30, 2, SPHERE_Y, BLOCK.ring, "core-equator");
+ring(22, 2, SPHERE_Y - 19, BLOCK.accent, "core-lower-collar");
+ring(22, 2, SPHERE_Y + 19, BLOCK.accent, "core-upper-collar");
+
+// Internal lighting stays restrained.
+for (let i = 0; i < 8; i++) {
+  const angle = (Math.PI * 2 * i) / 8;
+  const x = Math.round(CX + Math.cos(angle) * 12);
+  const z = Math.round(CZ + Math.sin(angle) * 12);
   parts.push(<Block key={key("core-light")} block={BLOCK.light}
     at={[x, SPHERE_Y, z]} />);
 }
