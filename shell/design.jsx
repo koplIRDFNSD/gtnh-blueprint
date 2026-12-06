@@ -47,21 +47,39 @@ function ring(radius, thickness, y, block, prefix) {
   }
 }
 
-function sphereShell(radius, centerY, block) {
-  const r2 = radius * radius;
+function sphereShell(radius, thickness, centerY, block) {
+  const innerRadius = radius - thickness;
+  const outerSqMax = radius * radius;
+  const innerSqMax = innerRadius * innerRadius;
   for (let dy = -radius; dy <= radius; dy++) {
-    const sliceSq = r2 - dy * dy;
-    if (sliceSq <= 0) continue;
-    const zLimit = Math.floor(Math.sqrt(sliceSq));
+    const outerSq = outerSqMax - dy * dy;
+    const innerSq = innerSqMax - dy * dy;
+    if (outerSq <= 0) continue;
+    const zLimit = Math.floor(Math.sqrt(outerSq));
     for (let dz = -zLimit; dz <= zLimit; dz++) {
-      const xLimit = Math.floor(Math.sqrt(sliceSq - dz * dz));
-      parts.push(<Fill key={key("core-glass")} block={block}
-        from={[CX - xLimit, centerY + dy, CZ + dz]}
-        to={[CX + xLimit, centerY + dy, CZ + dz]} />);
+      const outerX = Math.floor(Math.sqrt(Math.max(0, outerSq - dz * dz)));
+      const innerX = innerSq > 0 && dz * dz < innerSq
+        ? Math.floor(Math.sqrt(Math.max(0, innerSq - dz * dz)))
+        : -1;
+      if (innerX < 0) {
+        parts.push(<Fill key={key("core-glass")} block={block}
+          from={[CX - outerX, centerY + dy, CZ + dz]}
+          to={[CX + outerX, centerY + dy, CZ + dz]} />);
+      } else {
+        if (outerX > innerX) {
+          parts.push(
+            <Fill key={key("core-glass")} block={block}
+              from={[CX - outerX, centerY + dy, CZ + dz]}
+              to={[CX - innerX - 1, centerY + dy, CZ + dz]} />,
+            <Fill key={key("core-glass")} block={block}
+              from={[CX + innerX + 1, centerY + dy, CZ + dz]}
+              to={[CX + outerX, centerY + dy, CZ + dz]} />
+          );
+        }
+      }
     }
   }
 }
-
 function radialWalkway(angle, startRadius, endRadius, y, width, block) {
   const half = Math.floor(width / 2);
   for (let r = startRadius; r <= endRadius; r++) {
@@ -102,7 +120,7 @@ for (let i = 0; i < 6; i++) {
 }
 
 // 3) Central glass core: one-block shell, no bulky external support columns.
-sphereShell(SPHERE_R, SPHERE_Y, BLOCK.glass);
+sphereShell(SPHERE_R, 1, SPHERE_Y, BLOCK.glass);
 
 // Six narrow meridian traces add structure without thick 3x3 ribs.
 for (let i = 0; i < 6; i++) {
