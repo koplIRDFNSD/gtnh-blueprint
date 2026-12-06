@@ -1,40 +1,30 @@
-// NEXUS FRAME — first structural pass for GTNH 2.9.0.
-// Declarative only: the browser preview and headless schematic exporter use
-// the same placement tree. Coordinates are local to the 192x80x192 structure.
+// NEXUS — HYBRID FRAME / lightweight structural revision.
+// Open orbital framework with a central glass core and six industrial pads.
+// Declarative JSX only; shared by the browser preview and schematic exporter.
 
-const { Structure, Fill, Pillar, Block } = window.GtnhBlueprint;
+const { Structure, Fill, Block } = window.GtnhBlueprint;
 
 const SIZE_X = 192;
 const SIZE_Y = 80;
 const SIZE_Z = 192;
 const CX = 95;
 const CZ = 95;
-const DECK_Y = 8;
+const DECK_Y = 13;
 const SPHERE_Y = 40;
-const SPHERE_R = 28;
+const SPHERE_R = 26;
 
 const BLOCK = {
-  foundation: "minecraft:stonebrick@0",
+  ring: "minecraft:iron_block@0",
   deck: "minecraft:stone_slab@5",
-  frame: "minecraft:iron_block@0",
+  platform: "minecraft:stonebrick@0",
   glass: "minecraft:stained_glass@3",
-  light: "minecraft:glowstone@0",
   accent: "minecraft:quartz_block@0",
+  light: "minecraft:glowstone@0",
 };
 
 const parts = [];
 let seq = 0;
 const key = (prefix) => `${prefix}-${seq++}`;
-
-function disk(radius, y, block, prefix) {
-  for (let dz = -radius; dz <= radius; dz++) {
-    const dx = Math.floor(Math.sqrt(radius * radius - dz * dz));
-    parts.push(
-      <Fill key={key(prefix)} block={block}
-        from={[CX - dx, y, CZ + dz]} to={[CX + dx, y, CZ + dz]} />
-    );
-  }
-}
 
 function ring(radius, thickness, y, block, prefix) {
   const inner = radius - thickness;
@@ -44,183 +34,103 @@ function ring(radius, thickness, y, block, prefix) {
       ? Math.floor(Math.sqrt(inner * inner - dz * dz))
       : -1;
     if (innerX < 0) {
+      parts.push(<Fill key={key(prefix)} block={block}
+        from={[CX - outerX, y, CZ + dz]} to={[CX + outerX, y, CZ + dz]} />);
+    } else if (outerX > innerX) {
       parts.push(
         <Fill key={key(prefix)} block={block}
-          from={[CX - outerX, y, CZ + dz]} to={[CX + outerX, y, CZ + dz]} />
+          from={[CX - outerX, y, CZ + dz]} to={[CX - innerX - 1, y, CZ + dz]} />,
+        <Fill key={key(prefix)} block={block}
+          from={[CX + innerX + 1, y, CZ + dz]} to={[CX + outerX, y, CZ + dz]} />
       );
-    } else {
-      if (outerX > innerX) {
-        parts.push(
-          <Fill key={key(prefix)} block={block}
-            from={[CX - outerX, y, CZ + dz]} to={[CX - innerX - 1, y, CZ + dz]} />
-        );
-        parts.push(
-          <Fill key={key(prefix)} block={block}
-            from={[CX + innerX + 1, y, CZ + dz]} to={[CX + outerX, y, CZ + dz]} />
-        );
-      }
     }
   }
 }
 
-function sphereShell(radius, thickness, centerY, block) {
-  const innerR = radius - thickness;
+function sphereShell(radius, centerY, block) {
+  const r2 = radius * radius;
   for (let dy = -radius; dy <= radius; dy++) {
-    const outerSq = radius * radius - dy * dy;
-    const innerSq = innerR * innerR - dy * dy;
-    if (outerSq <= 0) continue;
-    const outerR = Math.sqrt(outerSq);
-    const innerSlice = innerSq > 0 ? Math.sqrt(innerSq) : -1;
-    const zLimit = Math.floor(outerR);
+    const sliceSq = r2 - dy * dy;
+    if (sliceSq <= 0) continue;
+    const zLimit = Math.floor(Math.sqrt(sliceSq));
     for (let dz = -zLimit; dz <= zLimit; dz++) {
-      const outerX = Math.floor(Math.sqrt(Math.max(0, outerSq - dz * dz)));
-      const innerX = innerSlice >= 0 && Math.abs(dz) <= innerSlice
-        ? Math.floor(Math.sqrt(Math.max(0, innerSq - dz * dz)))
-        : -1;
-      const z = CZ + dz;
-      const y = centerY + dy;
-      if (innerX < 0) {
-        parts.push(
-          <Fill key={key("sphere-glass")} block={block}
-            from={[CX - outerX, y, z]} to={[CX + outerX, y, z]} />
-        );
-      } else {
-        if (outerX > innerX) {
-          parts.push(
-            <Fill key={key("sphere-glass")} block={block}
-              from={[CX - outerX, y, z]} to={[CX - innerX - 1, y, z]} />
-          );
-          parts.push(
-            <Fill key={key("sphere-glass")} block={block}
-              from={[CX + innerX + 1, y, z]} to={[CX + outerX, y, z]} />
-          );
-        }
-      }
+      const xLimit = Math.floor(Math.sqrt(sliceSq - dz * dz));
+      parts.push(<Fill key={key("core-glass")} block={block}
+        from={[CX - xLimit, centerY + dy, CZ + dz]}
+        to={[CX + xLimit, centerY + dy, CZ + dz]} />);
     }
   }
 }
 
-function sphereMeridians(radius, centerY, count, block) {
-  for (let a = 0; a < count; a++) {
-    const angle = (Math.PI * 2 * a) / count;
-    for (let dy = -radius + 1; dy < radius; dy++) {
-      const ringR = Math.sqrt(radius * radius - dy * dy);
-      const x = Math.round(CX + Math.cos(angle) * ringR);
-      const z = Math.round(CZ + Math.sin(angle) * ringR);
-      const y = centerY + dy;
-      parts.push(
-        <Fill key={key("sphere-rib")} block={block}
-          from={[x - 1, y, z - 1]} to={[x + 1, y, z + 1]} />
-      );
-    }
-  }
-}
-
-function radialArm(angle, fromRadius, toRadius, y, width, block) {
+function radialWalkway(angle, startRadius, endRadius, y, width, block) {
   const half = Math.floor(width / 2);
-  for (let r = fromRadius; r <= toRadius; r += 3) {
+  for (let r = startRadius; r <= endRadius; r++) {
     const x = Math.round(CX + Math.cos(angle) * r);
     const z = Math.round(CZ + Math.sin(angle) * r);
-    parts.push(
-      <Fill key={key("radial-arm")} block={block}
-        from={[x - half, y, z - half]} to={[x + half, y + 2, z + half]} />
-    );
+    parts.push(<Fill key={key("walkway")} block={block}
+      from={[x - half, y, z - half]} to={[x + half, y + 1, z + half]} />);
   }
 }
 
-function sectorPad(angle, radius, padRadius, y) {
+function platform(angle, radius, padRadius, y) {
   const x = Math.round(CX + Math.cos(angle) * radius);
   const z = Math.round(CZ + Math.sin(angle) * radius);
   for (let dz = -padRadius; dz <= padRadius; dz++) {
     const dx = Math.floor(Math.sqrt(padRadius * padRadius - dz * dz));
-    parts.push(
-      <Fill key={key("sector-pad")} block={BLOCK.foundation}
-        from={[x - dx, y, z + dz]} to={[x + dx, y, z + dz]} />
-    );
+    parts.push(<Fill key={key("industrial-pad")} block={BLOCK.platform}
+      from={[x - dx, y, z + dz]} to={[x + dx, y, z + dz]} />);
   }
-  // Raised perimeter rails make each future industrial plot legible.
-  const railY = y + 1;
-  const r = padRadius;
-  parts.push(
-    <Fill key={key("pad-rail")} block={BLOCK.frame}
-      from={[x - r, railY, z - r]} to={[x + r, railY, z - r]} />,
-    <Fill key={key("pad-rail")} block={BLOCK.frame}
-      from={[x - r, railY, z + r]} to={[x + r, railY, z + r]} />,
-    <Fill key={key("pad-rail")} block={BLOCK.frame}
-      from={[x - r, railY, z - r]} to={[x - r, railY, z + r]} />,
-    <Fill key={key("pad-rail")} block={BLOCK.frame}
-      from={[x + r, railY, z - r]} to={[x + r, railY, z + r]} />
-  );
+  // Small corner markers define the footprint without heavy perimeter walls.
+  for (const [ox, oz] of [[-padRadius, -padRadius], [padRadius, -padRadius],
+    [-padRadius, padRadius], [padRadius, padRadius]]) {
+    parts.push(<Block key={key("pad-marker")} block={BLOCK.accent}
+      at={[x + ox, y + 1, z + oz]} />);
+  }
 }
 
-// 1) Main circular foundation and a layered perimeter ring.
-disk(84, DECK_Y, BLOCK.foundation, "foundation");
-disk(81, DECK_Y + 1, BLOCK.deck, "deck-surface");
-ring(86, 3, DECK_Y + 2, BLOCK.frame, "outer-ring-lower");
-ring(86, 3, 70, BLOCK.frame, "outer-ring-upper");
-ring(34, 3, DECK_Y + 2, BLOCK.accent, "core-ring");
+// 1) A single thin outer ring replaces the old solid foundation and upper ring.
+ring(86, 2, 8, BLOCK.ring, "outer-orbit");
+ring(33, 2, DECK_Y, BLOCK.accent, "core-docking-ring");
 
-// 2) Outer vertical pylons: twelve evenly spaced load-bearing columns.
-for (let i = 0; i < 12; i++) {
-  const angle = (Math.PI * 2 * i) / 12;
-  const x = Math.round(CX + Math.cos(angle) * 83);
-  const z = Math.round(CZ + Math.sin(angle) * 83);
-  parts.push(
-    <Fill key={key("perimeter-pylon")} block={BLOCK.frame}
-      from={[x - 2, DECK_Y + 3, z - 2]} to={[x + 2, 69, z + 2]} />
-  );
-}
-
-// 3) Six radial structural corridors and six future industrial platforms.
+// 2) Six slim radial walkways connect the core to six independent work pads.
 for (let i = 0; i < 6; i++) {
   const angle = (Math.PI * 2 * i) / 6;
-  radialArm(angle, 31, 70, 13, 9, BLOCK.frame);
-  radialArm(angle, 31, 70, 14, 5, BLOCK.deck);
-  sectorPad(angle, 65, 13, 15);
+  radialWalkway(angle, 31, 65, DECK_Y, 5, BLOCK.deck);
+  platform(angle, 69, 11, DECK_Y);
+  // Light outer tie-beams connect each pad to the orbital ring.
+  radialWalkway(angle, 80, 85, 8, 2, BLOCK.ring);
 }
 
-// 4) Central transparent sphere: two-block-thick cyan glass shell.
-sphereShell(SPHERE_R, 2, SPHERE_Y, BLOCK.glass);
-sphereMeridians(SPHERE_R, SPHERE_Y, 8, BLOCK.frame);
+// 3) Central glass core: one-block shell, no bulky external support columns.
+sphereShell(SPHERE_R, SPHERE_Y, BLOCK.glass);
 
-// 5) Equatorial and polar reinforcement rings around the sphere.
-ring(30, 2, SPHERE_Y, BLOCK.frame, "sphere-equator");
-ring(22, 2, SPHERE_Y - 19, BLOCK.accent, "sphere-lower-collar");
-ring(22, 2, SPHERE_Y + 19, BLOCK.accent, "sphere-upper-collar");
-
-// 6) Internal lighting nodes, placed inside the transparent core.
-for (let i = 0; i < 8; i++) {
-  const angle = (Math.PI * 2 * i) / 8;
-  const x = Math.round(CX + Math.cos(angle) * 12);
-  const z = Math.round(CZ + Math.sin(angle) * 12);
-  parts.push(
-    <Block key={key("core-light")} block={BLOCK.light} at={[x, SPHERE_Y, z]} />
-  );
-}
-parts.push(
-  <Fill key={key("core-spine")} block={BLOCK.accent}
-    from={[CX - 2, SPHERE_Y - 15, CZ - 2]}
-    to={[CX + 2, SPHERE_Y + 15, CZ + 2]} />
-);
-
-// 7) Four access bridges connect the central ring to the main radial deck.
-for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-  for (let r = 28; r <= 36; r++) {
-    const x = CX + dx * r;
-    const z = CZ + dz * r;
-    parts.push(
-      <Fill key={key("core-bridge")} block={BLOCK.deck}
-        from={[x - (dx === 0 ? 3 : 1), DECK_Y + 2, z - (dz === 0 ? 3 : 1)]}
-        to={[x + (dx === 0 ? 3 : 1), DECK_Y + 2, z + (dz === 0 ? 3 : 1)]} />
-    );
+// Six narrow meridian traces add structure without thick 3x3 ribs.
+for (let i = 0; i < 6; i++) {
+  const angle = (Math.PI * 2 * i) / 6;
+  for (let dy = -SPHERE_R + 2; dy <= SPHERE_R - 2; dy++) {
+    const sliceR = Math.sqrt(SPHERE_R * SPHERE_R - dy * dy);
+    const x = Math.round(CX + Math.cos(angle) * sliceR);
+    const z = Math.round(CZ + Math.sin(angle) * sliceR);
+    parts.push(<Block key={key("core-meridian")} block={BLOCK.ring}
+      at={[x, SPHERE_Y + dy, z]} />);
   }
+}
+
+// 4) A single equatorial ring and restrained internal lighting.
+ring(27, 1, SPHERE_Y, BLOCK.ring, "core-equator");
+for (let i = 0; i < 6; i++) {
+  const angle = (Math.PI * 2 * i) / 6;
+  const x = Math.round(CX + Math.cos(angle) * 10);
+  const z = Math.round(CZ + Math.sin(angle) * 10);
+  parts.push(<Block key={key("core-light")} block={BLOCK.light}
+    at={[x, SPHERE_Y, z]} />);
 }
 
 export default function Design() {
   return (
     <div style={{ display: "grid", gap: 16, padding: 16 }}>
       <Structure
-        name="NEXUS — FRAME / 192x80x192"
+        name="NEXUS — HYBRID / 192x80x192"
         size={[SIZE_X, SIZE_Y, SIZE_Z]}
         viewHeight={680}
       >
