@@ -80,32 +80,6 @@ function sphereShell(radius, thickness, centerY, block) {
     }
   }
 }
-function radialWalkway(angle, startRadius, endRadius, y, width, block) {
-  const half = Math.floor(width / 2);
-  for (let r = startRadius; r <= endRadius; r++) {
-    const x = Math.round(CX + Math.cos(angle) * r);
-    const z = Math.round(CZ + Math.sin(angle) * r);
-    parts.push(<Fill key={key("walkway")} block={block}
-      from={[x - half, y, z - half]} to={[x + half, y + 1, z + half]} />);
-  }
-}
-
-function platform(angle, radius, padRadius, y) {
-  const x = Math.round(CX + Math.cos(angle) * radius);
-  const z = Math.round(CZ + Math.sin(angle) * radius);
-  for (let dz = -padRadius; dz <= padRadius; dz++) {
-    const dx = Math.floor(Math.sqrt(padRadius * padRadius - dz * dz));
-    parts.push(<Fill key={key("industrial-pad")} block={BLOCK.platform}
-      from={[x - dx, y, z + dz]} to={[x + dx, y, z + dz]} />);
-  }
-  // Small corner markers define the footprint without heavy perimeter walls.
-  for (const [ox, oz] of [[-padRadius, -padRadius], [padRadius, -padRadius],
-    [-padRadius, padRadius], [padRadius, padRadius]]) {
-    parts.push(<Block key={key("pad-marker")} block={BLOCK.accent}
-      at={[x + ox, y + 1, z + oz]} />);
-  }
-}
-
 // 1) A single lightweight orbital ring frames the station.
 // No broad lower deck and no separate circular pads.
 ring(86, 2, 12, BLOCK.ring, "outer-orbit");
