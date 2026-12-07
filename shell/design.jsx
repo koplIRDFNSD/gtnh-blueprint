@@ -1,380 +1,50 @@
-// NEXUS — AZURE SINGULARITY / asymmetric alien megastructure
-// Twisted orbital blades, obsidian pressure shells and luminous cyan structures.
-// No brown palette, rectangular habitat boxes or conventional station symmetry.
-
-const { Structure, Fill, Block } = window.GtnhBlueprint;
-const W=192, H=80, L=192, CX=95, CZ=95, CY=40;
-const parts=[];
-let seq=0;
-const key=(s)=>`${s}-${seq++}`;
-
-const B={
-  titanium:"minecraft:iron_block@0",
-  pearl:"chisel:marble@0",
-  dark:"minecraft:obsidian@0",
-  glass:"minecraft:stained_glass@3",
-  clear:"minecraft:glass@0",
-  cyan:"minecraft:diamond_block@0",
-  blue:"minecraft:lapis_block@0",
-  deck:"minecraft:stonebrick@0",
-  gtMvCasing:"gregtech:gt.blockcasings@2",
-  gtAssemblerCasing:"gregtech:gt.blockcasings2@9",
-  gtProcessorCasing:"gregtech:gt.blockcasings2@6",
-  gtChemicalCasing:"gregtech:gt.blockcasings8@0",
-  gtDataCasing:"gregtech:gt.blockcasings2@7",
-  gtPumpCasing:"gregtech:gt.blockcasings2@10",
-  aeFluix:"appliedenergistics2:tile.BlockFluix@0",
-  aeQuartzGlass:"appliedenergistics2:tile.BlockQuartzGlass@0"
-};
-
-function putCube(x,y,z,r,block,tag){
-  const ix=Math.round(x), iy=Math.round(y), iz=Math.round(z);
-  const rr=Math.max(0,Math.floor(r));
-  parts.push(<Fill key={key(tag)} block={block}
-    from={[ix-rr,iy-rr,iz-rr]} to={[ix+rr,iy+rr,iz+rr]}/>);
-}
-
-// Ellipsoidal pressure hull, built as thin curved voxel shells.
-function ellipsoid(cx,cy,cz,rx,ry,rz,thickness,block,tag){
-  const innerX=rx-thickness, innerY=ry-thickness, innerZ=rz-thickness;
-  for(let dy=-ry;dy<=ry;dy++){
-    const outerY=1-(dy*dy)/(ry*ry);
-    const innerYv=innerY>0 ? 1-(dy*dy)/(innerY*innerY) : -1;
-    if(outerY<=0) continue;
-    const zMax=Math.floor(rz*Math.sqrt(outerY));
-    for(let dz=-zMax;dz<=zMax;dz++){
-      const outerTerm=outerY-(dz*dz)/(rz*rz);
-      const xo=Math.floor(rx*Math.sqrt(Math.max(0,outerTerm)));
-      const innerTerm=innerYv-(innerZ>0?(dz*dz)/(innerZ*innerZ):999);
-      const xi=innerTerm>0?Math.floor(innerX*Math.sqrt(innerTerm)):-1;
-      if(xi<0){
-        parts.push(<Fill key={key(tag)} block={block}
-          from={[cx-xo,cy+dy,cz+dz]} to={[cx+xo,cy+dy,cz+dz]}/>);
-      }else if(xo>xi){
-        parts.push(<Fill key={key(tag)} block={block}
-          from={[cx-xo,cy+dy,cz+dz]} to={[cx-xi-1,cy+dy,cz+dz]}/>);
-        parts.push(<Fill key={key(tag)} block={block}
-          from={[cx+xi+1,cy+dy,cz+dz]} to={[cx+xo,cy+dy,cz+dz]}/>);
-      }
-    }
-  }
-}
-
-// A continuous, swept orbital arc. Points are sampled along a 3D parametric curve.
-function sweptCurve(pointFn,steps,width,block,tag){
-  let last="";
-  for(let i=0;i<=steps;i++){
-    const p=pointFn(i/steps);
-    const x=Math.round(p[0]), y=Math.round(p[1]), z=Math.round(p[2]);
-    const id=`${x},${y},${z}`;
-    if(id===last) continue;
-    last=id;
-    putCube(x,y,z,width,block,tag);
-  }
-}
-
-// A flat three-block-wide interior walkway; unlike sweptCurve it has no solid roof.
-function sweptDeck(pointFn,steps,block,tag){
-  let last="";
-  for(let i=0;i<=steps;i++){
-    const p=pointFn(i/steps);
-    const x=Math.round(p[0]), y=Math.round(p[1]), z=Math.round(p[2]);
-    const id=`${x},${y},${z}`;
-    if(id===last) continue;
-    last=id;
-    parts.push(<Fill key={key(tag)} block={block}
-      from={[x-1,y,z-1]} to={[x+1,y,z+1]}/>);
-  }
-}
-
-// Organic capsule modules: elliptical hulls, offset glass belts and luminous crowns.
-function capsule(cx,cy,cz,rx,ry,rz,phase,tag){
-  ellipsoid(cx,cy,cz,rx,ry,rz,2,B.dark,tag+"-hull");
-  // A broad curved observation belt around the middle of the capsule.
-  for(let i=0;i<96;i++){
-    const a=2*Math.PI*i/96+phase;
-    const x=cx+Math.round((rx-1)*Math.cos(a));
-    const z=cz+Math.round((rz-1)*Math.sin(a));
-    const y=cy+Math.round(2*Math.sin(a*2+phase));
-    putCube(x,y,z,1,B.clear,tag+"-window");
-  }
-  // Raised dorsal ridge, deliberately offset from the geometric centre.
-  sweptCurve(t=>{
-    const a=-1.05+2.1*t;
-    return [cx+(rx+1)*Math.cos(a),cy+ry*0.72+2*Math.sin(a*2+phase),cz+(rz+1)*Math.sin(a)];
-  },36,0,B.pearl,tag+"-ridge");
-  // Small glowing ventral nodes.
-  for(let i=0;i<5;i++){
-    const a=phase+i*1.17;
-    putCube(cx+Math.round(rx*.55*Math.cos(a)),cy-ry+2,cz+Math.round(rz*.55*Math.sin(a)),0,B.cyan,tag+"-beacon");
-  }
-}
-
-// Central reactor: an elongated, almost spherical containment organism.
-ellipsoid(CX,CY,CZ,25,29,25,3,B.glass,"reactor-membrane");
-ellipsoid(CX,CY,CZ,21,25,21,2,B.clear,"inner-membrane");
-
-// Interwoven orbital ribbons: different inclinations and eccentricities create
-// a sculptural silhouette rather than stacked horizontal rings.
-sweptCurve(t=>{
-  const a=2*Math.PI*t;
-  return [CX+77*Math.cos(a),CY+17*Math.sin(a+0.35),CZ+49*Math.sin(a)];
-},420,2,B.titanium,"great-orbit-a");
-sweptCurve(t=>{
-  const a=2*Math.PI*t+0.8;
-  return [CX+55*Math.cos(a),CY+25*Math.sin(a),CZ+76*Math.sin(a)*0.82];
-},300,0,B.pearl,"great-orbit-b");
-sweptCurve(t=>{
-  const a=2*Math.PI*t+2.1;
-  return [CX+68*Math.cos(a)*0.82,CY-19*Math.sin(a+0.4),CZ+61*Math.sin(a)];
-},420,1,B.blue,"great-orbit-c");
-
-// A broken outer halo, deliberately incomplete and asymmetrical.
-for(const [start,end,rx,rz,yShift] of [[-2.7,0.65,87,72,-12],[0.95,3.8,84,78,13]]){
-  sweptCurve(t=>{
-    const a=start+(end-start)*t;
-    return [CX+rx*Math.cos(a),CY+yShift+7*Math.sin(a*1.7),CZ+rz*Math.sin(a)];
-  },180,2,B.dark,"broken-halo");
-}
-
-// A three-lobed, twisted crown wraps the reactor like an engineered magnetic field.
-for(let i=0;i<3;i++){
-  const phase=i*2*Math.PI/3;
-  sweptCurve(t=>{
-    const a=2*Math.PI*t;
-    const r=31+9*Math.cos(3*a+phase);
-    return [CX+r*Math.cos(a),CY+22*Math.sin(2*a+phase),CZ+r*Math.sin(a)];
-  },240,1,B.pearl,"singularity-crown");
-  sweptCurve(t=>{
-    const a=2*Math.PI*t;
-    const r=34+8*Math.cos(3*a+phase);
-    return [CX+r*Math.cos(a),CY+22*Math.sin(2*a+phase)+2,CZ+r*Math.sin(a)];
-  },360,0,B.cyan,"crown-energy");
-}
-
-// Six pressure capsules of unequal scale and altitude; no repeated box modules.
-const modules=[
-  {a:-1.45,r:54,y:26,rx:17,ry:10,rz:13,p:.2,role:"MV utilities"},
-  {a:-.42,r:61,y:48,rx:14,ry:12,rz:18,p:1.1,role:"assembly"},
-  {a:.63,r:52,y:31,rx:19,ry:9,rz:12,p:2.4,role:"ore processing"},
-  {a:1.72,r:64,y:54,rx:13,ry:11,rz:16,p:.8,role:"chemical processing"},
-  {a:2.65,r:56,y:23,rx:16,ry:9,rz:14,p:1.9,role:"data and storage"},
-  {a:3.55,r:67,y:43,rx:15,ry:13,rz:12,p:2.9,role:"fluid logistics"}
+// VITRUVIAN HELIX — permanent GTNH 2.9 base, exactly 8x8 chunks.
+const {Structure,Fill,Block,Stairs}=window.GtnhBlueprint;
+const W=128,H=72,C=63,ops=[];let n=0;const k=s=>s+"-"+n++;
+const B={stone:"minecraft:stonebrick@0",marble:"chisel:marble@0",iron:"minecraft:iron_block@0",glass:"minecraft:glass@0",cyan:"minecraft:diamond_block@0",blue:"minecraft:lapis_block@0",glow:"minecraft:glowstone@0",stairs:"minecraft:stone_brick_stairs@0",fluix:"appliedenergistics2:tile.BlockFluix@0",qglass:"appliedenergistics2:tile.BlockQuartzGlass@0",cable:"gregtech:gt.blockcasings13@0",pipe:"gregtech:gt.blockcasings13@2",mv:"gregtech:gt.blockcasings@2",asm:"gregtech:gt.blockcasings2@9",proc:"gregtech:gt.blockcasings2@6",chem:"gregtech:gt.blockcasings8@0",data:"gregtech:gt.blockcasings2@7",pump:"gregtech:gt.blockcasings2@10"};
+function fill(x1,y1,z1,x2,y2,z2,b,t){ops.push(<Fill key={k(t)} block={b} from={[x1,y1,z1]} to={[x2,y2,z2]}/>);}
+function put(x,y,z,b,t){ops.push(<Block key={k(t)} block={b} at={[x,y,z]}/>);}
+function line(x1,y1,z1,x2,y2,z2,b,t){let d=Math.max(Math.abs(x2-x1),Math.abs(y2-y1),Math.abs(z2-z1));for(let i=0;i<=d;i++){let q=d?i/d:0;put(Math.round(x1+(x2-x1)*q),Math.round(y1+(y2-y1)*q),Math.round(z1+(z2-z1)*q),b,t);}}
+function disk(cx,y,cz,rx,rz,b,t){for(let z=-rz;z<=rz;z++){let q=1-z*z/(rz*rz);if(q>0){let x=Math.floor(rx*Math.sqrt(q));fill(cx-x,y,cz+z,cx+x,y,cz+z,b,t);}}}
+function ring(cx,y,cz,ro,ri,b,t){for(let z=-ro;z<=ro;z++){let q=1-z*z/(ro*ro);if(q<=0)continue;let xo=Math.floor(ro*Math.sqrt(q)),qi=1-z*z/(ri*ri),xi=qi>0?Math.floor(ri*Math.sqrt(qi)):-1;if(xi<0)fill(cx-xo,y,cz+z,cx+xo,y,cz+z,b,t);else if(xo>xi){fill(cx-xo,y,cz+z,cx-xi-1,y,cz+z,b,t);fill(cx+xi+1,y,cz+z,cx+xo,y,cz+z,b,t);}}}
+function path(fn,steps,b,t){for(let i=0;i<=steps;i++){let p=fn(i/steps),x=Math.round(p[0]),y=Math.round(p[1]),z=Math.round(p[2]);fill(x-1,y,z-1,x+1,y,z+1,b,t);}}
+const lobes=[
+ {a:-1.55,r:42,y:17,rx:14,rz:11,b:B.proc},
+ {a:-.52,r:43,y:29,rx:13,rz:12,b:B.asm},
+ {a:.52,r:42,y:17,rx:15,rz:10,b:B.chem},
+ {a:1.55,r:43,y:29,rx:12,rz:14,b:B.pump},
+ {a:2.62,r:42,y:17,rx:14,rz:11,b:B.data},
+ {a:3.66,r:43,y:29,rx:13,rz:12,b:B.mv}
 ];
-const moduleCasings=[
-  B.gtMvCasing,
-  B.gtAssemblerCasing,
-  B.gtProcessorCasing,
-  B.gtChemicalCasing,
-  B.gtDataCasing,
-  B.gtPumpCasing
-];
-for(let i=0;i<modules.length;i++){
-  const m=modules[i];
-  const x=CX+Math.round(m.r*Math.cos(m.a));
-  const z=CZ+Math.round(m.r*Math.sin(m.a));
-  capsule(x,m.y,z,m.rx,m.ry,m.rz,m.p,"habitat-"+i);
-}
-
-// Curved branching tendrils connect capsules to the reactor and weave past one another.
-for(let i=0;i<modules.length;i++){
-  const m=modules[i], x=CX+Math.round(m.r*Math.cos(m.a)), z=CZ+Math.round(m.r*Math.sin(m.a));
-  const start=[CX+Math.round(23*Math.cos(m.a)),CY+Math.round(13*Math.sin(m.a*1.4)),CZ+Math.round(23*Math.sin(m.a))];
-  const end=[x-Math.round(m.rx*.7*Math.cos(m.a)),m.y,z-Math.round(m.rz*.7*Math.sin(m.a))];
-  sweptCurve(t=>{
-    const u=1-t;
-    return [
-      u*u*start[0]+2*u*t*(CX+Math.sin(m.a*2+i)*13)+t*t*end[0],
-      u*u*start[1]+2*u*t*(CY+(i%2===0?18:-17))+t*t*end[1],
-      u*u*start[2]+2*u*t*(CZ+Math.cos(m.a*2-i)*13)+t*t*end[2]
-    ];
-  },110,2,B.titanium,"curved-umbilical");
-  // Fine illuminated filament runs alongside each structural branch.
-  sweptCurve(t=>{
-    const u=1-t;
-    return [
-      u*u*start[0]+2*u*t*(CX+Math.sin(m.a*2+i)*13+2)+t*t*end[0],
-      u*u*start[1]+2*u*t*(CY+(i%2===0?18:-17)+2)+t*t*end[1],
-      u*u*start[2]+2*u*t*(CZ+Math.cos(m.a*2-i)*13)+t*t*end[2]
-    ];
-  },110,0,B.cyan,"energy-filament");
-}
-
-// Curved docking petals: open crescent arms, not square clamps.
-for(let i=0;i<3;i++){
-  const a=i*2*Math.PI/3+0.25;
-  sweptCurve(t=>{
-    const r=62+24*t;
-    const bend=0.16*Math.sin(Math.PI*t);
-    const q=a+bend;
-    return [CX+r*Math.cos(q),18+12*Math.sin(Math.PI*t)+i*5,CZ+r*Math.sin(q)];
-  },95,1,B.pearl,"dock-petal");
-  sweptCurve(t=>{
-    const r=72+15*t;
-    const q=a+0.16*Math.sin(Math.PI*t);
-    return [CX+r*Math.cos(q),17+12*Math.sin(Math.PI*t)+i*5,CZ+r*Math.sin(q)];
-  },130,1,B.blue,"dock-light");
-  const ex=CX+Math.round(87*Math.cos(a+0.16)), ez=CZ+Math.round(87*Math.sin(a+0.16));
-  putCube(ex,30+i*5,ez,2,B.cyan,"dock-beacon");
-}
-
-// A swept, split engine plume at the aft quarter of the structure.
-for(const side of [-1,1]){
-  sweptCurve(t=>{
-    const q=t*Math.PI;
-    return [CX+side*(13+10*Math.sin(q)),12-5*Math.sin(q),CZ+61+25*t];
-  },120,2,B.titanium,"engine-arc");
-  sweptCurve(t=>{
-    const q=t*Math.PI;
-    return [CX+side*(13+10*Math.sin(q)),10-5*Math.sin(q),CZ+61+25*t];
-  },120,1,B.cyan,"engine-glow");
-}
-
-// Three sweeping outer blades break the silhouette and make the station feel grown,
-// not assembled from a conventional stack of rings.
-for(let i=0;i<3;i++){
-  const phase=i*2*Math.PI/3+0.4;
-  sweptCurve(t=>{
-    const a=-1.15+2.3*t;
-    const r=47+39*Math.sin(Math.PI*t);
-    return [CX+r*Math.cos(a+phase),CY+25*Math.sin(Math.PI*t)+9*Math.sin(a*2+phase),CZ+r*Math.sin(a+phase)];
-  },140,1,B.pearl,"outer-blade");
-  sweptCurve(t=>{
-    const a=-1.15+2.3*t;
-    const r=50+39*Math.sin(Math.PI*t);
-    return [CX+r*Math.cos(a+phase),CY+25*Math.sin(Math.PI*t)+9*Math.sin(a*2+phase)+2,CZ+r*Math.sin(a+phase)];
-  },190,0,B.cyan,"blade-edge");
-}
-
-// -----------------------------------------------------------------------------
-// INTERIOR ARCHITECTURE: compact decks, open atrium and capsule fit-outs.
-// Floors are deliberately thin and economical; the central shaft stays open.
-// -----------------------------------------------------------------------------
-
-function ellipseDeck(cx,y,cz,rx,rz,block,tag){
-  for(let dz=-rz;dz<=rz;dz++){
-    const q=1-(dz*dz)/(rz*rz);
-    if(q<=0) continue;
-    const half=Math.floor(rx*Math.sqrt(q));
-    if(half>0){
-      parts.push(<Fill key={key(tag)} block={block}
-        from={[cx-half,y,cz+dz]} to={[cx+half,y,cz+dz]}/>);
-    }
-  }
-}
-
-function ellipseRingDeck(cx,y,cz,outer,inner,block,tag){
-  for(let dz=-outer;dz<=outer;dz++){
-    const q=1-(dz*dz)/(outer*outer);
-    if(q<=0) continue;
-    const xo=Math.floor(outer*Math.sqrt(q));
-    const qi=1-(dz*dz)/(inner*inner);
-    const xi=qi>0?Math.floor(inner*Math.sqrt(qi)):-1;
-    if(xi<0){
-      parts.push(<Fill key={key(tag)} block={block}
-        from={[cx-xo,y,cz+dz]} to={[cx+xo,y,cz+dz]}/>);
-    }else{
-      if(xo>xi){
-        parts.push(<Fill key={key(tag)} block={block}
-          from={[cx-xo,y,cz+dz]} to={[cx-xi-1,y,cz+dz]}/>);
-        parts.push(<Fill key={key(tag)} block={block}
-          from={[cx+xi+1,y,cz+dz]} to={[cx+xo,y,cz+dz]}/>);
-      }
-    }
-  }
-}
-
-// Three compact annular balconies around a deliberately open reactor atrium.
-ellipseRingDeck(CX,29,CZ,16,11,B.deck,"atrium-lower-balcony");
-ellipseRingDeck(CX,40,CZ,17,12,B.pearl,"atrium-mid-balcony");
-ellipseRingDeck(CX,51,CZ,14,10,B.deck,"atrium-upper-balcony");
-
-// Four short radial bridges make the balconies navigable without closing the shaft.
-for(const y of [29,40,51]){
-  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
-    const len=y===40?12:10;
-    const x1=CX+dx*10, z1=CZ+dz*10;
-    const x2=CX+dx*len, z2=CZ+dz*len;
-    parts.push(<Fill key={key("atrium-bridge")} block={B.dark}
-      from={[Math.min(x1,x2)- (dx===0?1:0),y,Math.min(z1,z2)-(dz===0?1:0)]}
-      to={[Math.max(x1,x2)+ (dx===0?1:0),y,Math.max(z1,z2)+(dz===0?1:0)]}/>);
-  }
-}
-
-// Each habitat capsule receives a thin internal deck and a small service fit-out.
-// The decks stay inside the pressure hull and avoid filling the entire capsule.
-for(let i=0;i<modules.length;i++){
-  const m=modules[i];
-  const x=CX+Math.round(m.r*Math.cos(m.a));
-  const z=CZ+Math.round(m.r*Math.sin(m.a));
-  const fy=m.y-3;
-
-  // Walkable umbilical passage from the reactor gallery to each habitat.
-  const a=m.a;
-  const sx=CX+Math.round(22*Math.cos(a));
-  const sz=CZ+Math.round(22*Math.sin(a));
-  const ex=x-Math.round((m.rx-3)*Math.cos(a));
-  const ez=z-Math.round((m.rz-3)*Math.sin(a));
-  sweptDeck(t=>{
-    const u=1-t;
-    return [
-      u*u*sx+2*u*t*(CX+Math.sin(a*2+i)*10)+t*t*ex,
-      u*u*(CY-4)+2*u*t*(CY+(m.y-CY)*0.45+5*Math.sin(i*1.7))+t*t*fy,
-      u*u*sz+2*u*t*(CZ+Math.cos(a*2-i)*10)+t*t*ez
-    ];
-  },72,B.deck,"interior-corridor-"+i);
-
-  ellipseDeck(x,fy,z,Math.max(4,m.rx-4),Math.max(4,m.rz-4),B.deck,"habitat-floor-"+i);
-
-  // Compact equipment plinths around the room perimeter, leaving a clear aisle.
-  for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]]){
-    const px=x+sx*Math.max(3,Math.floor((m.rx-5)*0.55));
-    const pz=z+sz*Math.max(3,Math.floor((m.rz-5)*0.55));
-    parts.push(<Fill key={key("service-plinth")} block={moduleCasings[i]}
-      from={[px-1,fy+1,pz-1]} to={[px+1,fy+2,pz+1]}/>);
-    putCube(px,fy+3,pz,0,B.cyan,"service-indicator");
-  }
-
-  // A narrow raised observation dais in the larger capsules.
-  if(m.rx>=16){
-    parts.push(<Fill key={key("observation-dais")} block={B.pearl}
-      from={[x-3,fy+1,z-2]} to={[x+3,fy+1,z+2]}/>);
-    // GTNH assembly-casing plinths mark a future machine installation bay.
-    parts.push(<Fill key={key("role-bay-plinth")} block={moduleCasings[i]}
-      from={[x-2,fy+2,z-1]} to={[x+2,fy+2,z+1]}/>);
-  }
-}
-
-// A restrained command gallery on the atrium's upper level.
-parts.push(<Fill key={key("command-gallery")} block={B.aeFluix}
-  from={[CX-5,52,CZ-1]} to={[CX+5,52,CZ+1]}/>);
-for(let i=-4;i<=4;i+=2){
-  putCube(CX+i,53,CZ-2,0,B.cyan,"command-console");
-}
-// AE2 quartz-glass screen accents; these are real AE2 decorative blocks,
-// not a simulated ME cable network.
-for(let i=-3;i<=3;i+=2){
-  putCube(CX+i,54,CZ+1,0,B.aeQuartzGlass,"ae2-display-screen");
-}
-
-// -----------------------------------------------------------------------------
-// End interior architecture.
-// -----------------------------------------------------------------------------
-
-// Sparse luminous markers punctuate the silhouette.
-for(let i=0;i<18;i++){
-  const a=2*Math.PI*i/18+0.17*Math.sin(i*2.1);
-  const r=87+3*Math.sin(i*1.7);
-  putCube(CX+Math.round(r*Math.cos(a)),CY+Math.round(20*Math.sin(a*1.8)),CZ+Math.round(r*.86*Math.sin(a)),0,B.cyan,"signal");
-}
-
-export default function Design(){
-  return (
-    <div style={{display:"grid",gap:16,padding:16}}>
-      <Structure name="NEXUS — AZURE SINGULARITY / 192x80x192"
-        size={[W,H,L]} viewHeight={720}>
-        {parts}
-      </Structure>
-    </div>
-  );
-}
+// Broken six-lobed foundation; no rectangular perimeter slab.
+disk(C,5,C,25,25,B.stone,"core-foundation");
+for(let i=0;i<6;i++){let a=i*Math.PI/3+.18;disk(C+Math.round(39*Math.cos(a)),5,C+Math.round(39*Math.sin(a)),16,13,B.stone,"wing-foundation");}
+// Central reactor atrium, four annular decks and open vertical void.
+ring(C,16,C,19,11,B.marble,"lower-atrium");
+ring(C,28,C,20,12,B.marble,"mid-atrium");
+ring(C,40,C,18,11,B.marble,"upper-atrium");
+ring(C,53,C,14,9,B.marble,"crown-atrium");
+for(let i=0;i<12;i++){let a=i*Math.PI/6,x=C+Math.round(12*Math.cos(a)),z=C+Math.round(12*Math.sin(a));line(x,16,z,x,55,z,B.iron,"core-rib");}
+for(let i=0;i<8;i++){let a=i*Math.PI/4,x=C+Math.round(19*Math.cos(a)),z=C+Math.round(19*Math.sin(a));for(let y=27;y<=43;y+=4)put(x,y,z,B.glass,"single-pane-window");}
+// Six unequal industrial lobes, with floor area, perimeter ribs and clearly marked machine bays.
+for(let i=0;i<lobes.length;i++){let m=lobes[i],x=C+Math.round(m.r*Math.cos(m.a)),z=C+Math.round(m.r*Math.sin(m.a));disk(x,m.y,z,m.rx,m.rz,B.marble,"habitat-deck");for(let j=0;j<48;j++){let a=2*Math.PI*j/48;put(x+Math.round((m.rx+1)*Math.cos(a)),m.y+1,z+Math.round((m.rz+1)*Math.sin(a)),B.iron,"habitat-rib");}for(let q=-1;q<=1;q++)fill(x+q*4-1,m.y+1,z-1,x+q*4+1,m.y+2,z+1,m.b,"machine-bay");put(x,m.y+1,z-m.rz,B.cyan,"entry");put(x,m.y+1,z+m.rz,B.cyan,"exit");}
+// Walkable curved bridges from hub to each industrial lobe, all on the lobe's floor elevation.
+for(let i=0;i<lobes.length;i++){let m=lobes[i],x=C+Math.round(m.r*Math.cos(m.a)),z=C+Math.round(m.r*Math.sin(m.a)),sx=C+Math.round(17*Math.cos(m.a)),sz=C+Math.round(17*Math.sin(m.a)),ex=x-Math.round((m.rx-1)*Math.cos(m.a)),ez=z-Math.round((m.rz-1)*Math.sin(m.a));path(t=>{let u=1-t;return [u*u*sx+2*u*t*(C+Math.sin(i*1.3)*7)+t*t*ex,m.y,u*u*sz+2*u*t*(C+Math.cos(i*1.7)*7)+t*t*ez];},54,B.marble,"bridge");}
+// Three continuous circulation rings; the core stays open.
+ring(C,16,C,31,29,B.iron,"lower-circulation");
+ring(C,28,C,34,32,B.iron,"middle-circulation");
+ring(C,40,C,27,25,B.iron,"upper-circulation");
+// Four switchback stair cores with landings; stairs connect the three occupied levels.
+for(let i=0;i<4;i++){let a=i*Math.PI/2+Math.PI/4,x=C+Math.round(23*Math.cos(a)),z=C+Math.round(23*Math.sin(a));for(let f=0;f<3;f++){let y=16+f*12,dx=f%2===0?1:-1;fill(x-3,y,z-3,x+3,y,z+3,B.marble,"stair-landing");for(let s=0;s<8;s++)ops.push(<Stairs key={k("stair")} block={B.stairs} at={[x+dx*(s-3),y+s,z+(f%2===0?0:1)]} facing={dx>0?"west":"east"}/>);}}
+// Asymmetric overhead crescents bind the separate lobes into one sculptural mass.
+for(let i=0;i<3;i++){let a=i*2*Math.PI/3+.2;for(let s=0;s<=90;s++){let t=s/90,q=a-.95+1.9*t,r=51+7*Math.sin(Math.PI*t),y=33+14*Math.sin(Math.PI*t)+5*Math.sin(2*q);put(C+Math.round(r*Math.cos(q)),Math.round(y),C+Math.round(r*Math.sin(q)),B.iron,"swept-crescent");}}
+// Dedicated, separated infrastructure trunks at subfloor level. These are routing corridors/casings, not a claimed live network.
+for(let i=0;i<6;i++){let m=lobes[i],x=C+Math.round(37*Math.cos(m.a)),z=C+Math.round(37*Math.sin(m.a));line(C,9,C,x,9,z,B.cable,"power-route-casing");line(C,10,C,x,10,z,B.pipe,"fluid-route-casing");line(C,11,C,x,11,z,B.blue,"item-route-marker");}
+// Upper command gallery and AE2 visual anchor.
+disk(C,57,C,9,7,B.marble,"command-gallery");
+fill(C-3,58,C-2,C+3,59,C+2,B.fluix,"me-hub-marker");
+for(let i=-2;i<=2;i++){put(C+i,60,C-3,B.qglass,"display");put(C+i,60,C+3,B.cyan,"console-light");}
+// Four ground approaches, each meeting the perimeter circulation and an elevated portal.
+for(let [dx,dz] of [[0,-1],[1,0],[0,1],[-1,0]]){let x=C+dx*54,z=C+dz*54;line(C,7,C,x,7,z,B.stone,"approach");for(let y=7;y<=13;y++){put(x-dz*2,y,z+dx*2,B.iron,"portal-pylon");put(x+dz*2,y,z-dx*2,B.iron,"portal-pylon");}put(x,14,z,B.cyan,"portal-crown");}
+for(let i=0;i<24;i++){let a=2*Math.PI*i/24;put(C+Math.round(55*Math.cos(a)),8,C+Math.round(55*Math.sin(a)),B.glow,"perimeter-light");}
+export default function Design(){return <div style={{display:"grid",gap:16,padding:16}}><Structure name="VITRUVIAN HELIX — GTNH 2.9 / 8x8 chunks" size={[W,H,W]} viewHeight={720}>{ops}</Structure></div>;}
