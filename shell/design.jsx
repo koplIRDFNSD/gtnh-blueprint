@@ -412,7 +412,7 @@ function stairRamp3D(points) {
     }
   }
 }
-stairRamp3D([[79,23,70],[84,26,75],[85,29,81],[80,31,85],[75,33,81],[70,34,71]]);
+stairRamp3D([[72,23,67],[77,26,70],[80,29,75],[78,31,80],[74,33,78],[70,34,71]]);
 
 // A real lower approach joins the south bridge to the central promenade.
 curvedWalk([[63,119],[62,113],[61,107],[63,101],[66,95],[68,89]],5,3,M.brick,true);
