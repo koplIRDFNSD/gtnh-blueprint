@@ -132,8 +132,12 @@ for (const gx of [52,68]) {
   slab(DARK_SLAB, [gx,9,112], [gx+7,9,125]);
   fill(BLUE_LAMP, [gx+3,8,118], [gx+4,8,119]);
 }
-// Open 8-wide, 7-high vehicle/player passage with a reinforced overhead lintel.
+// Eight-wide gate throat; a two-block iron pedestrian door is protected by iron-bar sidelights.
 fill(OBS, [60,0,112], [67,0,125]);
+fill("minecraft:iron_bars@0", [60,1,123], [62,6,123]);
+fill("minecraft:iron_bars@0", [65,1,123], [67,6,123]);
+door("minecraft:iron_door@0", [63,1,123], "north");
+door("minecraft:iron_door@0", [64,1,123], "north");
 fill(DARK, [60,7,112], [67,8,125]);
 fill(IRON, [60,9,112], [67,9,125]);
 slab(DARK_SLAB, [60,10,112], [67,10,125]);
