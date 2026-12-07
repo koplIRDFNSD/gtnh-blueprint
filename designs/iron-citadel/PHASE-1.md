@@ -23,7 +23,7 @@ All coordinates are local schematic coordinates, inclusive.
 | West midpoint tower | 2–13 | 58–69 | 12×12 |
 | East midpoint tower | 114–125 | 58–69 | 12×12 |
 | South gatehouse wings | 52–59, 68–75 | 112–125 | Two 8×14 fortified wings |
-| Gate passage | 60–67 | 112–125 | 8 blocks wide; overhead lintel |
+| Gate passage | 60–67 | 112–125 | 8-block gate throat; 2-wide iron pedestrian doors with iron-bar sidelights |
 | South auxiliary towers | 30–40, 88–98 | 114–124 | Two 11×11 towers |
 | Main factory reserve | 45–82 | 45–82 | Keep clear in Phase 1 |
 | Central ring road | 40–43 / 84–87 | 40–87 | 4-block circulation ring |
@@ -32,13 +32,13 @@ All coordinates are local schematic coordinates, inclusive.
 ## Phase 1 construction contents
 1. Road axes and central circulation ring.
 2. Outer wall with steel reinforcement, observation slits and lower-slab coping.
-3. Seven principal watchtowers, gatehouse and two south auxiliary towers.
+3. Seven principal watchtowers, gatehouse, two south auxiliary towers, and a closed iron-bar / iron-door gate plane.
 4. Blue light markers along the perimeter.
 5. Yard lighting poles as temporary infrastructure; remove or relocate where future buildings occupy their positions.
 6. Corner markers for the future central factory.
 
 ## Safety and verification notes
-- This is a structural perimeter and lighting pass, not a certified mob-proof build. The yard is not fully spawn-proof until the in-game light map is checked and every future roof, ledge, stair and interior surface is treated.
+- The iron doors are unpowered by default; add buttons or another controlled redstone trigger on both sides in-world before using the gate. Keep the gate closed when unattended.\n- This is a structural perimeter and lighting pass, not a certified mob-proof build. The yard is not fully spawn-proof until the in-game light map is checked and every future roof, ledge, stair and interior surface is treated.
 - Lower slabs are used for exposed tower and wall caps where practical. Validate the selected block metadata and slab orientation in the 3D viewer.
 - Verify all block references in the viewer (magenta blocks indicate an unknown registry reference).
 - Before exporting, inspect the schematic in the viewer and then test a Schematica hologram in the GTNH world.
