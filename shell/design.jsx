@@ -1,6 +1,6 @@
-// NEXUS — LIVING ORBITAL / sculptural, non-orthogonal megastructure
-// Curved orbital ribbons, ellipsoidal habitats and branching space-frame.
-// No rectangular habitat boxes, straight radial corridors or square docking frames.
+// NEXUS — AZURE SINGULARITY / asymmetric alien megastructure
+// Twisted orbital blades, obsidian pressure shells and luminous cyan structures.
+// No brown palette, rectangular habitat boxes or conventional station symmetry.
 
 const { Structure, Fill, Block } = window.GtnhBlueprint;
 const W=192, H=80, L=192, CX=95, CZ=95, CY=40;
@@ -11,12 +11,12 @@ const key=(s)=>`${s}-${seq++}`;
 const B={
   titanium:"minecraft:iron_block@0",
   pearl:"minecraft:quartz_block@0",
-  dark:"chisel:factoryblock@0",
+  dark:"minecraft:obsidian@0",
   glass:"minecraft:stained_glass@3",
   clear:"minecraft:glass@0",
-  cyan:"minecraft:glowstone@0",
-  blue:"chisel:laboratoryblock@0",
-  deck:"minecraft:stonebrick@0"
+  cyan:"minecraft:diamond_block@0",
+  blue:"minecraft:lapis_block@0",
+  deck:"minecraft:quartz_block@0"
 };
 
 function putCube(x,y,z,r,block,tag){
@@ -115,6 +115,21 @@ for(const [start,end,rx,rz,yShift] of [[-2.7,0.65,87,72,-12],[0.95,3.8,84,78,13]
   },180,2,B.dark,"broken-halo");
 }
 
+// A three-lobed, twisted crown wraps the reactor like an engineered magnetic field.
+for(let i=0;i<3;i++){
+  const phase=i*2*Math.PI/3;
+  sweptCurve(t=>{
+    const a=2*Math.PI*t;
+    const r=31+9*Math.cos(3*a+phase);
+    return [CX+r*Math.cos(a),CY+22*Math.sin(2*a+phase),CZ+r*Math.sin(a)];
+  },360,2,B.pearl,"singularity-crown");
+  sweptCurve(t=>{
+    const a=2*Math.PI*t;
+    const r=34+8*Math.cos(3*a+phase);
+    return [CX+r*Math.cos(a),CY+22*Math.sin(2*a+phase)+2,CZ+r*Math.sin(a)];
+  },360,0,B.cyan,"crown-energy");
+}
+
 // Six pressure capsules of unequal scale and altitude; no repeated box modules.
 const modules=[
   {a:-1.45,r:54,y:26,rx:17,ry:10,rz:13,p:.2},
@@ -185,6 +200,22 @@ for(const side of [-1,1]){
   },120,1,B.cyan,"engine-glow");
 }
 
+// Three sweeping outer blades break the silhouette and make the station feel grown,
+// not assembled from a conventional stack of rings.
+for(let i=0;i<3;i++){
+  const phase=i*2*Math.PI/3+0.4;
+  sweptCurve(t=>{
+    const a=-1.15+2.3*t;
+    const r=47+39*Math.sin(Math.PI*t);
+    return [CX+r*Math.cos(a+phase),CY+25*Math.sin(Math.PI*t)+9*Math.sin(a*2+phase),CZ+r*Math.sin(a+phase)];
+  },190,2,B.pearl,"outer-blade");
+  sweptCurve(t=>{
+    const a=-1.15+2.3*t;
+    const r=50+39*Math.sin(Math.PI*t);
+    return [CX+r*Math.cos(a+phase),CY+25*Math.sin(Math.PI*t)+9*Math.sin(a*2+phase)+2,CZ+r*Math.sin(a+phase)];
+  },190,0,B.cyan,"blade-edge");
+}
+
 // Sparse luminous markers punctuate the silhouette.
 for(let i=0;i<18;i++){
   const a=2*Math.PI*i/18+0.17*Math.sin(i*2.1);
@@ -195,7 +226,7 @@ for(let i=0;i<18;i++){
 export default function Design(){
   return (
     <div style={{display:"grid",gap:16,padding:16}}>
-      <Structure name="NEXUS — LIVING ORBITAL / 192x80x192"
+      <Structure name="NEXUS — AZURE SINGULARITY / 192x80x192"
         size={[W,H,L]} viewHeight={720}>
         {parts}
       </Structure>
