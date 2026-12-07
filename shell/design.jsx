@@ -65,6 +65,20 @@ function sweptCurve(pointFn,steps,width,block,tag){
   }
 }
 
+// A flat three-block-wide interior walkway; unlike sweptCurve it has no solid roof.
+function sweptDeck(pointFn,steps,block,tag){
+  let last="";
+  for(let i=0;i<=steps;i++){
+    const p=pointFn(i/steps);
+    const x=Math.round(p[0]), y=Math.round(p[1]), z=Math.round(p[2]);
+    const id=`${x},${y},${z}`;
+    if(id===last) continue;
+    last=id;
+    parts.push(<Fill key={key(tag)} block={block}
+      from={[x-1,y,z-1]} to={[x+1,y,z+1]}/>);
+  }
+}
+
 // Organic capsule modules: elliptical hulls, offset glass belts and luminous crowns.
 function capsule(cx,cy,cz,rx,ry,rz,phase,tag){
   ellipsoid(cx,cy,cz,rx,ry,rz,2,B.dark,tag+"-hull");
@@ -285,14 +299,14 @@ for(let i=0;i<modules.length;i++){
   const sz=CZ+Math.round(22*Math.sin(a));
   const ex=x-Math.round((m.rx-3)*Math.cos(a));
   const ez=z-Math.round((m.rz-3)*Math.sin(a));
-  sweptCurve(t=>{
+  sweptDeck(t=>{
     const u=1-t;
     return [
       u*u*sx+2*u*t*(CX+Math.sin(a*2+i)*10)+t*t*ex,
       u*u*(CY-4)+2*u*t*(CY+(m.y-CY)*0.45+5*Math.sin(i*1.7))+t*t*fy,
       u*u*sz+2*u*t*(CZ+Math.cos(a*2-i)*10)+t*t*ez
     ];
-  },72,1,B.deck,"interior-corridor-"+i);
+  },72,B.deck,"interior-corridor-"+i);
 
   ellipseDeck(x,fy,z,Math.max(4,m.rx-4),Math.max(4,m.rz-4),B.deck,"habitat-floor-"+i);
 
