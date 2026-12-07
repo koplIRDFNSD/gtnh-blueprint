@@ -1,48 +1,41 @@
 name: Build NEXUS schematic
-
 on:
   push:
     branches:
       - nexus-development
+      - nexus-8x8-permanent
     paths:
       - "shell/design.jsx"
       - "shell/export.mjs"
       - "library/**"
       - ".github/workflows/nexus-export.yml"
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
   export:
     runs-on: ubuntu-latest
     steps:
       - name: Check out project
         uses: actions/checkout@v4
-
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: library/package-lock.json
-
       - name: Install library dependencies
         working-directory: library
         run: npm ci
-
       - name: Build blueprint library
         working-directory: library
         run: npm run build
-
-      - name: Export NEXUS schematic
-        run: node shell/export.mjs out/NEXUS-AZURE-SINGULARITY.schematic
-
-      - name: Upload game-ready schematic
+      - name: Export VITRUVIAN HELIX schematic
+        run: node shell/export.mjs out/VITRUVIAN-HELIX-GTNH-2.9.schematic
+      - name: Upload schematic
         uses: actions/upload-artifact@v4
         with:
-          name: NEXUS-AZURE-SINGULARITY
-          path: out/NEXUS-AZURE-SINGULARITY.schematic
+          name: VITRUVIAN-HELIX-GTNH-2.9
+          path: out/VITRUVIAN-HELIX-GTNH-2.9.schematic
           if-no-files-found: error
           retention-days: 30
