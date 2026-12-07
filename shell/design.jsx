@@ -35,7 +35,7 @@ ring(C,16,C,31,29,B.iron,"lower-circulation");
 ring(C,28,C,34,32,B.iron,"middle-circulation");
 ring(C,40,C,27,25,B.iron,"upper-circulation");
 // Four switchback stair cores with landings; stairs connect the three occupied levels.
-for(let i=0;i<4;i++){let a=i*Math.PI/2+Math.PI/4,x=C+Math.round(23*Math.cos(a)),z=C+Math.round(23*Math.sin(a));for(let f=0;f<3;f++){let y=16+f*12,dx=f%2===0?1:-1;fill(x-3,y,z-3,x+3,y,z+3,B.marble,"stair-landing");for(let s=0;s<8;s++)ops.push(<Stairs key={k("stair")} block={B.stairs} at={[x+dx*(s-3),y+s,z+(f%2===0?0:1)]} facing={dx>0?"west":"east"}/>);}}
+for(let i=0;i<4;i++){let a=i*Math.PI/2+Math.PI/4,x=C+Math.round(23*Math.cos(a)),z=C+Math.round(23*Math.sin(a));for(let f=0;f<3;f++){let y=16+f*12,dx=f%2===0?1:-1;fill(x-3,y,z-3,x+3,y,z+3,B.marble,"stair-landing");for(let s=0;s<12;s++)ops.push(<Stairs key={k("stair")} block={B.stairs} at={[x+dx*(s-3),y+s,z+(f%2===0?0:1)]} facing={dx>0?"west":"east"}/>);}}
 // Asymmetric overhead crescents bind the separate lobes into one sculptural mass.
 for(let i=0;i<3;i++){let a=i*2*Math.PI/3+.2;for(let s=0;s<=90;s++){let t=s/90,q=a-.95+1.9*t,r=51+7*Math.sin(Math.PI*t),y=33+14*Math.sin(Math.PI*t)+5*Math.sin(2*q);put(C+Math.round(r*Math.cos(q)),Math.round(y),C+Math.round(r*Math.sin(q)),B.iron,"swept-crescent");}}
 // Dedicated, separated infrastructure trunks at subfloor level. These are routing corridors/casings, not a claimed live network.
