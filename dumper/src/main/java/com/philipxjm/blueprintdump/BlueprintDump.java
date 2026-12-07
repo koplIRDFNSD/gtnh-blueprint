@@ -7,15 +7,12 @@ import cpw.mods.fml.common.Mod;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
 
 /**
- * Client-side helper for the GTNH Blueprint tool. Adds a client command,
- * {@code /blueprintdump}, that writes every registered block, its metadata
- * variants, its shape family and its face textures to
- * {@code .minecraft/blueprint-dump.zip}. The component library that Claude
- * Design builds with is generated from that zip.
+ * Client-side helper for the GTNH Blueprint tool. Provides commands to dump
+ * the block registry and inspect the persistent NBT of a targeted block.
  *
  * <p>
- * Nothing runs until the command is typed, and nothing is sent to the
- * server, so it is safe to have installed on any server.
+ * Both commands run only when explicitly invoked by the player. No data is
+ * sent to a server.
  */
 @Mod(
     modid = BlueprintDump.MODID,
@@ -33,6 +30,7 @@ public class BlueprintDump {
             .getSide()
             .isClient()) {
             ClientCommandHandler.instance.registerCommand(new DumpCommand());
+            ClientCommandHandler.instance.registerCommand(new NbtDumpCommand());
         }
     }
 }
