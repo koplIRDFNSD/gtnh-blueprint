@@ -3,7 +3,7 @@
 // Palette: obsidian / nether brick / iron / black glass / blue glass / glowstone.
 // Coordinates: x west->east, y up, z north->south. South gate faces the exterior.
 
-const { Structure, Fill, Hollow, Pillar, Slab, Block } = window.GtnhBlueprint;
+const { Structure, Fill, Hollow, Pillar, Slab, Block, Door } = window.GtnhBlueprint;
 const W = 128, H = 16, L = 128;
 
 const OBS = "minecraft:obsidian@0";
@@ -21,7 +21,7 @@ const fill = (block, from, to) => parts.push(<Fill key={"f"+(n++)} block={block}
 const hollow = (block, from, to) => parts.push(<Hollow key={"h"+(n++)} block={block} from={from} to={to} noFloor noCeiling />);
 const pillar = (block, at, to) => parts.push(<Pillar key={"p"+(n++)} block={block} at={at} to={to} axis="y" />);
 const slab = (block, at, to) => parts.push(<Slab key={"s"+(n++)} block={block} at={at} to={to} />);
-const block = (material, at) => parts.push(<Block key={"b"+(n++)} block={material} at={at} />);
+const block = (material, at) => parts.push(<Block key={"b"+(n++)} block={material} at={at} />);\nconst door = (material, at, facing) => parts.push(<Door key={"d"+(n++)} block={material} at={at} facing={facing} />);
 
 // ── Road system: north/south and east/west access lanes plus central ring ──
 // The central 38x38 factory footprint remains completely clear.
