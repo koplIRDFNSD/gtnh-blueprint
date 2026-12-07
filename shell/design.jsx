@@ -44,7 +44,7 @@ function ellipsoid(cx,cy,cz,rx,ry,rz,thickness,block,tag){
           from={[cx-xo,cy+dy,cz+dz]} to={[cx+xo,cy+dy,cz+dz]}/>);
       }else if(xo>xi){
         parts.push(<Fill key={key(tag)} block={block}
-          from={[cx-xo,cy+dy,cz+dz]} to={[cx-xi-1,cy+dy,cz+dz}/>);
+          from={[cx-xo,cy+dy,cz+dz]} to={[cx-xi-1,cy+dy,cz+dz]}/>);
         parts.push(<Fill key={key(tag)} block={block}
           from={[cx+xi+1,cy+dy,cz+dz]} to={[cx+xo,cy+dy,cz+dz}/>);
       }
