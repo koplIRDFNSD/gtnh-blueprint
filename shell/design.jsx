@@ -83,8 +83,6 @@ function habitat(cx,cz,index) {
     <Fill key={k("habitat-crown")} block={M.white} from={[x0+2,44,z0+2]} to={[x1-2,44,z1-2]} />,
     <Fill key={k("habitat-light")} block={M.light} from={[cx-1,45,cz-1]} to={[cx+1,45,cz+1]} />
   );
-  // Small lower landing collar.
-  annulus(0,0,0,M.frame,"unused");
 }
 
 // Main reactor spindle: hollow, glazed cylinder with three heavy containment rings.
