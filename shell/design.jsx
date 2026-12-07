@@ -65,9 +65,11 @@ function ellipse(cx,cz,rx,rz,rotation=0,rough=0) {
 function insideSet(points) { return new Set(points.map(p=>p[0]+","+p[1])); }
 
 // ── Island ground: irregular stone terraces rather than a flat plate ──
-box(0,0,0,127,0,127,M.stone);
-const island = ellipse(63.5,63.5,47,47,0.12,0.035);
-for(const [x,z] of island) put(x,1,z,M.stone);
+const island = ellipse(63.5,63.5,52,52,0.12,0.035);
+for(const [x,z] of island) {
+  put(x,0,z,M.cobble);
+  put(x,1,z,M.stone);
+}
 
 // Broad, broken terrace rings. Their interrupted arcs preserve organic routes.
 function terraceRing(cx,cz,outer,inner,y,mat,phase=0) {
@@ -92,7 +94,7 @@ const waterCells=new Set();
 const bankCells=new Set();
 for(let i=0;i<1800;i++) {
   const t=(Math.PI*2*i)/1800;
-  const r=50.0 + 2.5*Math.sin(3*t+0.4) + 1.25*Math.sin(5*t-0.8);
+  const r=55.0 + 2.5*Math.sin(3*t+0.4) + 1.25*Math.sin(5*t-0.8);
   const cx=63.5 + Math.cos(t)*r;
   const cz=63.5 + Math.sin(t)*(r*0.94);
   const tx=-Math.sin(t), tz=Math.cos(t);
@@ -108,6 +110,7 @@ for(let i=0;i<1800;i++) {
 }
 for(const v of waterCells) {
   const p=v.split(",").map(Number);
+  put(p[0],0,p[1],M.stone);
   put(p[0],1,p[1],M.water);
 }
 for(const v of bankCells) {
@@ -287,7 +290,6 @@ function compound(cfg) {
     const edge=[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dz])=>!cells.has((x+dx)+","+(z+dz)));
     if(edge) boundary.push([x,z]);
     put(x,base,z,((x*3+z+seed)%11===0)?M.slab:M.stone);
-    if(!edge) put(x,base+1,z,M.stone);
   }
   // Irregular perimeter walls. Window slots are inserted into the masonry rhythm.
   for(const [x,z] of boundary) {
@@ -360,17 +362,17 @@ compound({cx:99,cz:96,rx:13,rz:10,base:3,height:12,rotation:0.12,wingX:-10,wingZ
 
 // ── Circulation: one legible ring route plus curved branches to every hall ──
 // Main low-level promenade follows a broken arc around the ME plinth.
-curvedWalk([[42,48],[47,42],[54,39],[62,38],[70,39],[78,43],[84,50]],5,8,M.brick,true);
-curvedWalk([[84,50],[89,58],[89,67],[84,76]],5,7,M.stone,true);
-curvedWalk([[84,76],[77,83],[68,87],[58,87],[49,84],[42,78]],5,6,M.brick,true);
-curvedWalk([[42,78],[36,70],[35,61],[37,53],[42,48]],5,6,M.stone,true);
+curvedWalk([[42,48],[47,42],[54,39],[62,38],[70,39],[78,43],[84,50]],5,4,M.brick,true);
+curvedWalk([[84,50],[89,58],[89,67],[84,76]],5,4,M.stone,true);
+curvedWalk([[84,76],[77,83],[68,87],[58,87],[49,84],[42,78]],5,4,M.brick,true);
+curvedWalk([[42,78],[36,70],[35,61],[37,53],[42,48]],5,4,M.stone,true);
 
 // Short access spurs terminate at the actual cluster entrances.
-curvedWalk([[42,48],[37,43],[32,39],[28,35]],3,5,M.stone,true);
+curvedWalk([[42,48],[37,43],[32,39],[28,35]],3,4,M.stone,true);
 curvedWalk([[37,61],[34,62],[31,64],[28,66]],3,4,M.brick,true);
-curvedWalk([[84,50],[90,46],[96,43],[101,40]],3,5,M.brick,true);
-curvedWalk([[84,76],[88,83],[93,88],[99,86]],3,5,M.stone,true);
-curvedWalk([[49,84],[43,91],[36,96],[28,105]],3,5,M.brick,true);
+curvedWalk([[84,50],[90,46],[96,43],[101,40]],3,4,M.brick,true);
+curvedWalk([[84,76],[88,83],[93,88],[99,86]],3,4,M.stone,true);
+curvedWalk([[49,84],[43,91],[36,96],[28,105]],3,4,M.brick,true);
 
 // Functional level changes: broad switchback staircases with intermediate landings.
 function stairFlight(points,firstY,facing) {
@@ -388,9 +390,33 @@ stairFlight([[79,81],[82,78],[82,75],[79,72]],4,"west");
 stairFlight([[39,84],[36,82],[35,79],[37,76]],3,"north");
 stairFlight([[90,45],[93,42],[94,39],[92,36]],4,"south");
 
+// Four broad stair approaches connect the city promenade to the elevated ME plinth.
+for(let i=0;i<15;i++) {
+  stairRuns.push({x:82+i,y:18-i,z:62,facing:"west"});
+  stairRuns.push({x:44-i,y:18-i,z:62,facing:"east"});
+  stairRuns.push({x:63,y:18-i,z:43-i,facing:"south"});
+  stairRuns.push({x:63,y:18-i,z:81+i,facing:"north"});
+}
+// A switchback stair climbs from the plinth edge to the fixed sphere-access bridge.
+function stairRamp3D(points) {
+  for(let s=0;s<points.length-1;s++) {
+    const [x1,y1,z1]=points[s], [x2,y2,z2]=points[s+1];
+    const len=Math.max(Math.abs(x2-x1),Math.abs(z2-z1),Math.abs(y2-y1)*3);
+    const facing=Math.abs(x2-x1)>=Math.abs(z2-z1)
+      ? (x2>=x1?"east":"west")
+      : (z2>=z1?"south":"north");
+    for(let i=0;i<=len;i++) {
+      const t=i/len;
+      const x=Math.round(x1+(x2-x1)*t), y=Math.round(y1+(y2-y1)*t), z=Math.round(z1+(z2-z1)*t);
+      stairRuns.push({x,y,z,facing});
+    }
+  }
+}
+stairRamp3D([[79,23,70],[84,26,75],[85,29,81],[80,31,85],[75,33,81],[70,34,71]]);
+
 // A real lower approach joins the south bridge to the central promenade.
 curvedWalk([[63,119],[62,113],[61,107],[63,101],[66,95],[68,89]],5,3,M.brick,true);
-curvedWalk([[68,89],[67,85],[65,82],[63,78]],5,5,M.stone,true);
+curvedWalk([[68,89],[67,85],[65,82],[63,78]],5,4,M.stone,true);
 
 // Sphere access: preserve the sphere itself; provide a clear public gallery route.
 // The existing curved bridge and aperture remain in place.
