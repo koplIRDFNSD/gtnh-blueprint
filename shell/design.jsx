@@ -392,11 +392,11 @@ stairFlight([[90,45],[93,42],[94,39],[92,36]],4,"south");
 
 // Four broad stair approaches connect the city promenade to the elevated ME plinth.
 for(let i=0;i<15;i++) {
-  stairRuns.push({x:82+i,y:18-i,z:62,facing:"west"});
-  stairRuns.push({x:44-i,y:18-i,z:62,facing:"east"});
   stairRuns.push({x:63,y:18-i,z:43-i,facing:"south"});
   stairRuns.push({x:63,y:18-i,z:81+i,facing:"north"});
 }
+curvedWalk([[63,38],[63,34],[63,29]],3,4,M.stone,true);
+curvedWalk([[63,87],[63,91],[63,95]],3,4,M.stone,true);
 // A switchback stair climbs from the plinth edge to the fixed sphere-access bridge.
 function stairRamp3D(points) {
   for(let s=0;s<points.length-1;s++) {
