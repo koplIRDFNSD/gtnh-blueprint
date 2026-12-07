@@ -19,6 +19,10 @@ const B={
   deck:"minecraft:stonebrick@0",
   gtMvCasing:"gregtech:gt.blockcasings@2",
   gtAssemblerCasing:"gregtech:gt.blockcasings2@9",
+  gtProcessorCasing:"gregtech:gt.blockcasings2@6",
+  gtChemicalCasing:"gregtech:gt.blockcasings8@0",
+  gtDataCasing:"gregtech:gt.blockcasings2@7",
+  gtPumpCasing:"gregtech:gt.blockcasings2@10",
   aeFluix:"appliedenergistics2:tile.BlockFluix@0",
   aeQuartzGlass:"appliedenergistics2:tile.BlockQuartzGlass@0"
 };
@@ -150,12 +154,20 @@ for(let i=0;i<3;i++){
 
 // Six pressure capsules of unequal scale and altitude; no repeated box modules.
 const modules=[
-  {a:-1.45,r:54,y:26,rx:17,ry:10,rz:13,p:.2},
-  {a:-.42,r:61,y:48,rx:14,ry:12,rz:18,p:1.1},
-  {a:.63,r:52,y:31,rx:19,ry:9,rz:12,p:2.4},
-  {a:1.72,r:64,y:54,rx:13,ry:11,rz:16,p:.8},
-  {a:2.65,r:56,y:23,rx:16,ry:9,rz:14,p:1.9},
-  {a:3.55,r:67,y:43,rx:15,ry:13,rz:12,p:2.9}
+  {a:-1.45,r:54,y:26,rx:17,ry:10,rz:13,p:.2,role:"MV utilities"},
+  {a:-.42,r:61,y:48,rx:14,ry:12,rz:18,p:1.1,role:"assembly"},
+  {a:.63,r:52,y:31,rx:19,ry:9,rz:12,p:2.4,role:"ore processing"},
+  {a:1.72,r:64,y:54,rx:13,ry:11,rz:16,p:.8,role:"chemical processing"},
+  {a:2.65,r:56,y:23,rx:16,ry:9,rz:14,p:1.9,role:"data and storage"},
+  {a:3.55,r:67,y:43,rx:15,ry:13,rz:12,p:2.9,role:"fluid logistics"}
+];
+const moduleCasings=[
+  B.gtMvCasing,
+  B.gtAssemblerCasing,
+  B.gtProcessorCasing,
+  B.gtChemicalCasing,
+  B.gtDataCasing,
+  B.gtPumpCasing
 ];
 for(let i=0;i<modules.length;i++){
   const m=modules[i];
@@ -318,7 +330,7 @@ for(let i=0;i<modules.length;i++){
   for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]]){
     const px=x+sx*Math.max(3,Math.floor((m.rx-5)*0.55));
     const pz=z+sz*Math.max(3,Math.floor((m.rz-5)*0.55));
-    parts.push(<Fill key={key("service-plinth")} block={B.gtMvCasing}
+    parts.push(<Fill key={key("service-plinth")} block={moduleCasings[i]}
       from={[px-1,fy+1,pz-1]} to={[px+1,fy+2,pz+1]}/>);
     putCube(px,fy+3,pz,0,B.cyan,"service-indicator");
   }
@@ -328,7 +340,7 @@ for(let i=0;i<modules.length;i++){
     parts.push(<Fill key={key("observation-dais")} block={B.pearl}
       from={[x-3,fy+1,z-2]} to={[x+3,fy+1,z+2]}/>);
     // GTNH assembly-casing plinths mark a future machine installation bay.
-    parts.push(<Fill key={key("assembly-bay-plinth")} block={B.gtAssemblerCasing}
+    parts.push(<Fill key={key("role-bay-plinth")} block={moduleCasings[i]}
       from={[x-2,fy+2,z-1]} to={[x+2,fy+2,z+1]}/>);
   }
 }
