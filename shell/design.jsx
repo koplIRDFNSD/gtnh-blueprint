@@ -216,6 +216,97 @@ for(let i=0;i<3;i++){
   },190,0,B.cyan,"blade-edge");
 }
 
+// -----------------------------------------------------------------------------
+// INTERIOR ARCHITECTURE: compact decks, open atrium and capsule fit-outs.
+// Floors are deliberately thin and economical; the central shaft stays open.
+// -----------------------------------------------------------------------------
+
+function ellipseDeck(cx,y,cz,rx,rz,block,tag){
+  for(let dz=-rz;dz<=rz;dz++){
+    const q=1-(dz*dz)/(rz*rz);
+    if(q<=0) continue;
+    const half=Math.floor(rx*Math.sqrt(q));
+    if(half>0){
+      parts.push(<Fill key={key(tag)} block={block}
+        from={[cx-half,y,cz+dz]} to={[cx+half,y,cz+dz]}/>);
+    }
+  }
+}
+
+function ellipseRingDeck(cx,y,cz,outer,inner,block,tag){
+  for(let dz=-outer;dz<=outer;dz++){
+    const q=1-(dz*dz)/(outer*outer);
+    if(q<=0) continue;
+    const xo=Math.floor(outer*Math.sqrt(q));
+    const qi=1-(dz*dz)/(inner*inner);
+    const xi=qi>0?Math.floor(inner*Math.sqrt(qi)):-1;
+    if(xi<0){
+      parts.push(<Fill key={key(tag)} block={block}
+        from={[cx-xo,y,cz+dz]} to={[cx+xo,y,cz+dz]}/>);
+    }else{
+      if(xo>xi){
+        parts.push(<Fill key={key(tag)} block={block}
+          from={[cx-xo,y,cz+dz]} to={[cx-xi-1,y,cz+dz]}/>);
+        parts.push(<Fill key={key(tag)} block={block}
+          from={[cx+xi+1,y,cz+dz]} to={[cx+xo,y,cz+dz]}/>);
+      }
+    }
+  }
+}
+
+// Three compact annular balconies around a deliberately open reactor atrium.
+ellipseRingDeck(CX,29,CZ,16,11,B.deck,"atrium-lower-balcony");
+ellipseRingDeck(CX,40,CZ,17,12,B.pearl,"atrium-mid-balcony");
+ellipseRingDeck(CX,51,CZ,14,10,B.deck,"atrium-upper-balcony");
+
+// Four short radial bridges make the balconies navigable without closing the shaft.
+for(const y of [29,40,51]){
+  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    const len=y===40?12:10;
+    const x1=CX+dx*10, z1=CZ+dz*10;
+    const x2=CX+dx*len, z2=CZ+dz*len;
+    parts.push(<Fill key={key("atrium-bridge")} block={B.dark}
+      from={[Math.min(x1,x2)- (dx===0?1:0),y,Math.min(z1,z2)-(dz===0?1:0)]}
+      to={[Math.max(x1,x2)+ (dx===0?1:0),y,Math.max(z1,z2)+(dz===0?1:0)]}/>);
+  }
+}
+
+// Each habitat capsule receives a thin internal deck and a small service fit-out.
+// The decks stay inside the pressure hull and avoid filling the entire capsule.
+for(let i=0;i<modules.length;i++){
+  const m=modules[i];
+  const x=CX+Math.round(m.r*Math.cos(m.a));
+  const z=CZ+Math.round(m.r*Math.sin(m.a));
+  const fy=m.y-3;
+  ellipseDeck(x,fy,z,Math.max(4,m.rx-4),Math.max(4,m.rz-4),B.deck,"habitat-floor-"+i);
+
+  // Compact equipment plinths around the room perimeter, leaving a clear aisle.
+  for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]]){
+    const px=x+sx*Math.max(3,Math.floor((m.rx-5)*0.55));
+    const pz=z+sz*Math.max(3,Math.floor((m.rz-5)*0.55));
+    parts.push(<Fill key={key("service-plinth")} block={B.dark}
+      from={[px-1,fy+1,pz-1]} to={[px+1,fy+2,pz+1]}/>);
+    putCube(px,fy+3,pz,0,B.cyan,"service-indicator");
+  }
+
+  // A narrow raised observation dais in the larger capsules.
+  if(m.rx>=16){
+    parts.push(<Fill key={key("observation-dais")} block={B.pearl}
+      from={[x-3,fy+1,z-2]} to={[x+3,fy+1,z+2]}/>);
+  }
+}
+
+// A restrained command gallery on the atrium's upper level.
+parts.push(<Fill key={key("command-gallery")} block={B.blue}
+  from={[CX-5,52,CZ-1]} to={[CX+5,52,CZ+1]}/>);
+for(let i=-4;i<=4;i+=2){
+  putCube(CX+i,53,CZ-2,0,B.cyan,"command-console");
+}
+
+// -----------------------------------------------------------------------------
+// End interior architecture.
+// -----------------------------------------------------------------------------
+
 // Sparse luminous markers punctuate the silhouette.
 for(let i=0;i<18;i++){
   const a=2*Math.PI*i/18+0.17*Math.sin(i*2.1);
