@@ -229,6 +229,14 @@ function curvedWalk(points,width,y,mat,rail=true) {
   }
 }
 curvedWalk([[70,71],[74,73],[78,76],[81,80],[80,84]],3,34,M.brick,true);
+// Five rising stone steps bridge the 6-block elevation difference into the sphere.
+stairRuns.push(
+  {x:70,y:35,z:71,facing:"east"},
+  {x:71,y:36,z:71,facing:"east"},
+  {x:72,y:37,z:72,facing:"south"},
+  {x:73,y:38,z:72,facing:"east"},
+  {x:74,y:39,z:73,facing:"south"}
+);
 box(76,31,78,85,33,87,M.cobble);
 box(77,34,79,84,34,86,M.darkOak);
 for(let x=78;x<=83;x+=2) put(x,35,80,M.glow);
@@ -276,10 +284,9 @@ function guild(cx,cz,rx,rz,base,height,rotation,seed,accent=M.glassBlue) {
   for(const [x,z] of ellipse(cx,cz,rx-2.5,rz-2.5,rotation,0.025)) put(x,base+1,z,M.stone);
   for(let tier=0;tier<3;tier++) {
     const pts=ellipse(cx,cz,rx-1-tier*2,rz-1-tier*2,rotation,0.025);
+    const edgeSet=insideSet(ellipse(cx,cz,rx-2-tier*2,rz-2-tier*2,rotation,0.02));
     for(const [x,z] of pts) {
-      const edge=ellipse(cx,cz,rx-2-tier*2,rz-2-tier*2,rotation,0.02);
-      const e=insideSet(edge);
-      if(!e.has(x+","+z)) put(x,base+height+4+tier,z,tier===1?M.moss:M.brick);
+      if(!edgeSet.has(x+","+z)) put(x,base+height+4+tier,z,tier===1?M.moss:M.brick);
     }
   }
   // Asymmetric glazed lantern, intentionally lower than the ME sphere.
