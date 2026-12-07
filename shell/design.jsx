@@ -278,6 +278,22 @@ for(let i=0;i<modules.length;i++){
   const x=CX+Math.round(m.r*Math.cos(m.a));
   const z=CZ+Math.round(m.r*Math.sin(m.a));
   const fy=m.y-3;
+
+  // Walkable umbilical passage from the reactor gallery to each habitat.
+  const a=m.a;
+  const sx=CX+Math.round(22*Math.cos(a));
+  const sz=CZ+Math.round(22*Math.sin(a));
+  const ex=x-Math.round((m.rx-3)*Math.cos(a));
+  const ez=z-Math.round((m.rz-3)*Math.sin(a));
+  sweptCurve(t=>{
+    const u=1-t;
+    return [
+      u*u*sx+2*u*t*(CX+Math.sin(a*2+i)*10)+t*t*ex,
+      u*u*(CY-4)+2*u*t*(CY+(m.y-CY)*0.45+5*Math.sin(i*1.7))+t*t*fy,
+      u*u*sz+2*u*t*(CZ+Math.cos(a*2-i)*10)+t*t*ez
+    ];
+  },72,1,B.deck,"interior-corridor-"+i);
+
   ellipseDeck(x,fy,z,Math.max(4,m.rx-4),Math.max(4,m.rz-4),B.deck,"habitat-floor-"+i);
 
   // Compact equipment plinths around the room perimeter, leaving a clear aisle.
