@@ -16,7 +16,11 @@ const B={
   clear:"minecraft:glass@0",
   cyan:"minecraft:diamond_block@0",
   blue:"minecraft:lapis_block@0",
-  deck:"minecraft:stonebrick@0"
+  deck:"minecraft:stonebrick@0",
+  gtMvCasing:"gregtech:gt.blockcasings@2",
+  gtAssemblerCasing:"gregtech:gt.blockcasings2@9",
+  aeFluix:"appliedenergistics2:tile.BlockFluix@0",
+  aeQuartzGlass:"appliedenergistics2:tile.BlockQuartzGlass@0"
 };
 
 function putCube(x,y,z,r,block,tag){
@@ -314,7 +318,7 @@ for(let i=0;i<modules.length;i++){
   for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]]){
     const px=x+sx*Math.max(3,Math.floor((m.rx-5)*0.55));
     const pz=z+sz*Math.max(3,Math.floor((m.rz-5)*0.55));
-    parts.push(<Fill key={key("service-plinth")} block={B.dark}
+    parts.push(<Fill key={key("service-plinth")} block={B.gtMvCasing}
       from={[px-1,fy+1,pz-1]} to={[px+1,fy+2,pz+1]}/>);
     putCube(px,fy+3,pz,0,B.cyan,"service-indicator");
   }
@@ -323,14 +327,22 @@ for(let i=0;i<modules.length;i++){
   if(m.rx>=16){
     parts.push(<Fill key={key("observation-dais")} block={B.pearl}
       from={[x-3,fy+1,z-2]} to={[x+3,fy+1,z+2]}/>);
+    // GTNH assembly-casing plinths mark a future machine installation bay.
+    parts.push(<Fill key={key("assembly-bay-plinth")} block={B.gtAssemblerCasing}
+      from={[x-2,fy+2,z-1]} to={[x+2,fy+2,z+1]}/>);
   }
 }
 
 // A restrained command gallery on the atrium's upper level.
-parts.push(<Fill key={key("command-gallery")} block={B.blue}
+parts.push(<Fill key={key("command-gallery")} block={B.aeFluix}
   from={[CX-5,52,CZ-1]} to={[CX+5,52,CZ+1]}/>);
 for(let i=-4;i<=4;i+=2){
   putCube(CX+i,53,CZ-2,0,B.cyan,"command-console");
+}
+// AE2 quartz-glass screen accents; these are real AE2 decorative blocks,
+// not a simulated ME cable network.
+for(let i=-3;i<=3;i+=2){
+  putCube(CX+i,54,CZ+1,0,B.aeQuartzGlass,"ae2-display-screen");
 }
 
 // -----------------------------------------------------------------------------
