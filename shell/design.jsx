@@ -11,6 +11,9 @@ const M = {
   stone: "minecraft:stone@0",
   brick: "minecraft:stonebrick@0",
   moss: "minecraft:stonebrick@1",
+  cracked: "minecraft:stonebrick@2",
+  chiseled: "minecraft:stonebrick@3",
+  slab: "minecraft:stone_slab@5",
   cobble: "minecraft:cobblestone@0",
   mossCobble: "minecraft:mossy_cobblestone@0",
   glassBlue: "minecraft:stained_glass@3",
@@ -145,28 +148,38 @@ bridgeLine(63,107,63,123,7,2);
 bridgeLine(5,63,20,63,7,2);
 bridgeLine(107,63,123,63,7,2);
 
-// ── Central elevated ME platform and floating sphere ──
+// ── Refined ME plinth: layered stonework, no cobble-dominant mass ──
 function disc(cx,cz,r,y,mat,rough=0.025) {
   for(const [x,z] of ellipse(cx,cz,r,r,0,rough)) put(x,y,z,mat);
 }
-disc(63,62,18,18,M.cobble,0.02);
-disc(63,62,16,19,M.brick,0.02);
-terraceRing(63,62,18,15,20,M.moss,0.6);
-disc(63,62,12,21,M.brick,0.015);
-
-// Layered levitation ring below the sphere. The open gap is intentional.
+disc(63,62,18,18,M.stone,0.02);
+disc(63,62,17,19,M.brick,0.02);
+terraceRing(63,62,18,15,20,M.cracked,0.6);
+disc(63,62,14,21,M.chiseled,0.015);
+terraceRing(63,62,13,11,22,M.stone,0.3);
+disc(63,62,10,23,M.brick,0.015);
+terraceRing(63,62,15,13,19,M.slab,0.3);
+// Radial inlays and pale stone ribs break up the heavy masonry.
+for(let a=0;a<12;a++) {
+  const t=2*Math.PI*a/12;
+  for(let r=10;r<=16;r++) {
+    const x=Math.round(63+Math.cos(t)*r), z=Math.round(62+Math.sin(t)*r);
+    put(x,20,z,(a%3===0)?M.chiseled:M.stone);
+  }
+}
+// Suspended segmented levitation collar beneath the unchanged sphere.
 for(let y=24;y<=27;y++) {
   const radius=14-(y-24)*0.8;
   for(const [x,z] of ellipse(63,62,radius,radius,0.1,0.015)) {
     const dx=x-63,dz=z-62,r=Math.sqrt(dx*dx+dz*dz);
-    if(r>radius-1.4) put(x,y,z,(y===25 && (x+z)%4===0)?M.glow:M.cobble);
+    if(r>radius-1.4) put(x,y,z,(y===25 && (x+z)%4===0)?M.glow:(y%2===0?M.chiseled:M.brick));
   }
 }
-// Small detached levitation stones, deliberately not structural columns.
+// Detached accent stones are small inlays, not support columns.
 for(let a=0;a<16;a++) {
   const t=2*Math.PI*a/16, x=Math.round(63+Math.cos(t)*16), z=Math.round(62+Math.sin(t)*16);
-  box(x,25,z,x,27,z,M.moss);
-  if(a%2===0) put(x,28,z,M.glow);
+  put(x,25,z,(a%2===0)?M.stone:M.cracked);
+  if(a%4===0) put(x,26,z,M.glow);
 }
 
 // Spherical shell: voxel-rasterized, radius 13, centered at (63,42,62).
@@ -251,128 +264,137 @@ for(let i=0;i<32;i++) {
   if(i%4===0) put(x,y+1,z,M.glow);
 }
 
-// ── Organic industrial buildings: irregular elliptical shells, wings and roofs ──
-function guild(cx,cz,rx,rz,base,height,rotation,seed,accent=M.glassBlue) {
-  const outer=ellipse(cx,cz,rx,rz,rotation,0.055);
-  const inner=insideSet(ellipse(cx,cz,rx-2.3,rz-2.3,rotation,0.035));
-  // Raised plinth with broken buttress rhythm.
-  for(const [x,z] of outer) {
-    put(x,base,z,M.cobble);
-    if((x+z+seed)%7===0) put(x,base+1,z,M.mossCobble);
+// ── Functional industrial compounds: no decorative freestanding towers ──
+// Each cluster is an irregular multi-lobed building with a real floor,
+// hollow interior, accessible south-facing door, clerestory glazing and roof deck.
+// Open floor areas are deliberately retained for actual GTNH machines and aisles.
+function footprint(cx,cz,rx,rz,rotation,wingX,wingZ,wingRx,wingRz,seed) {
+  const cells=new Set();
+  for(const [x,z] of ellipse(cx,cz,rx,rz,rotation,0.045)) cells.add(x+","+z);
+  for(const [x,z] of ellipse(cx+wingX,cz+wingZ,wingRx,wingRz,rotation-0.18,0.055)) cells.add(x+","+z);
+  // A small clipped side bay gives each plan a distinct, non-elliptical outline.
+  for(const [x,z] of ellipse(cx-wingX*0.55,cz+wingZ*0.7,Math.max(3,Math.floor(rx*0.38)),Math.max(3,Math.floor(rz*0.34)),rotation+0.48,0.06)) {
+    if((x+z+seed)%5!==0) cells.add(x+","+z);
   }
-  // Hollow walls, varied heights, window bands and stone ribs.
-  for(const [x,z] of outer) {
-    const k=x+","+z;
-    if(inner.has(k)) continue;
-    const dx=x-cx,dz=z-cz;
-    const ang=Math.atan2(dz,dx);
-    const extra=(Math.sin(ang*3+seed)+1)*1.5;
-    const wallTop=base+height+Math.floor(extra);
+  return cells;
+}
+function compound(cfg) {
+  const {cx,cz,rx,rz,base,height,rotation,wingX,wingZ,wingRx,wingRz,seed,glass}=cfg;
+  const cells=footprint(cx,cz,rx,rz,rotation,wingX,wingZ,wingRx,wingRz,seed);
+  const boundary=[];
+  for(const k of cells) {
+    const [x,z]=k.split(",").map(Number);
+    const edge=[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dz])=>!cells.has((x+dx)+","+(z+dz)));
+    if(edge) boundary.push([x,z]);
+    put(x,base,z,((x*3+z+seed)%11===0)?M.slab:M.stone);
+    if(!edge) put(x,base+1,z,M.stone);
+  }
+  // Irregular perimeter walls. Window slots are inserted into the masonry rhythm.
+  for(const [x,z] of boundary) {
+    const angle=Math.atan2(z-cz,x-cx);
+    const wallTop=base+height+Math.floor(1.5+1.5*Math.sin(angle*3+seed));
+    const isEntry=(z>=cz+rz-2 && Math.abs(x-cx)<=1);
+    if(isEntry) continue;
     for(let y=base+1;y<=wallTop;y++) {
-      const band=(y-base)%6;
-      const rib=(Math.abs(Math.sin(ang*7+seed))<0.12);
-      const window=(band>=2&&band<=4&&((Math.floor((ang+Math.PI)*8)+seed)%3===0));
-      put(x,y,z,window?accent:(rib?M.cobble:M.brick));
+      const band=(y-base)%7;
+      const windowBand=(band===3||band===4) && ((Math.floor((angle+Math.PI)*9)+seed)%4===0);
+      const rib=Math.abs(Math.sin(angle*8+seed*0.7))<0.09;
+      const mat=windowBand?glass:(rib?M.chiseled:((x+z+y)%13===0?M.cracked:M.brick));
+      put(x,y,z,mat);
     }
-    // Deep buttress feet and stepped stone projections.
-    if((x+2*z+seed)%9===0) {
+    // Projecting buttresses: tapered stone feet, not vertical tower stubs.
+    if((x*2+z+seed)%8===0) {
       put(x,base+1,z,M.cobble);
-      put(x,base+2,z,M.cobble);
+      put(x,base+2,z,M.stone);
+      put(x,base+3,z,M.brick);
     }
   }
-  // Interior floor and a stepped, non-rectangular roof crown.
-  for(const [x,z] of ellipse(cx,cz,rx-2.5,rz-2.5,rotation,0.025)) put(x,base+1,z,M.stone);
-  for(let tier=0;tier<3;tier++) {
-    const pts=ellipse(cx,cz,rx-1-tier*2,rz-1-tier*2,rotation,0.025);
-    const edgeSet=insideSet(ellipse(cx,cz,rx-2-tier*2,rz-2-tier*2,rotation,0.02));
-    for(const [x,z] of pts) {
-      if(!edgeSet.has(x+","+z)) put(x,base+height+4+tier,z,tier===1?M.moss:M.brick);
+  // Broad, stepped roof terrace with a long broken skylight, not a dome.
+  const roofY=base+height+4;
+  for(const k of cells) {
+    const [x,z]=k.split(",").map(Number);
+    const dx=x-cx,dz=z-cz;
+    const skylight=(Math.abs(dx*0.72+dz*0.28)<1.15 && Math.abs(dx)<rx-2);
+    if(!skylight) put(x,roofY,z,((x+z+seed)%9===0)?M.slab:M.brick);
+    else put(x,roofY,z,(Math.abs(dx)%3===0)?M.glassLilac:M.glassBlue);
+  }
+  // Offset roof shoulders create layered, asymmetrical silhouettes.
+  for(const k of cells) {
+    const [x,z]=k.split(",").map(Number);
+    const edge=[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dz])=>!cells.has((x+dx)+","+(z+dz)));
+    if(edge && (x+2*z+seed)%3===0) put(x,roofY+1,z,M.chiseled);
+  }
+  // Three structural cross-beams and a usable open machine floor.
+  for(let x=cx-rx+4;x<=cx+rx-4;x+=6) {
+    for(let z=cz-rz+3;z<=cz+rz-3;z++) {
+      if(cells.has(x+","+z) && cells.has(x+1+","+z)) put(x,base+height-1,z,M.darkOak);
     }
   }
-  // Asymmetric glazed lantern, intentionally lower than the ME sphere.
-  for(let y=base+height-1;y<=base+height+3;y++) {
-    for(const [x,z] of ellipse(cx+((seed%3)-1)*2,cz-1,4,5,rotation,0.02)) {
-      const edge=Math.abs(Math.sqrt(((x-cx)*0.85)**2+((z-cz)*0.85)**2)-4.3)<1.2;
-      if(edge) put(x,y,z,(y%2===0)?M.glassBlue:M.glassLilac);
-    }
-  }
-  // Door and illuminated entry apron.
-  const ex=Math.round(cx+Math.cos(rotation)*rx), ez=Math.round(cz+Math.sin(rotation)*rz);
-  for(let y=base+1;y<=base+3;y++) put(ex,y,ez,M.darkOak);
+  // Real double-door entrance at the south edge; lower landing is lit.
+  const doorX=cx, doorZ=cz+rz;
+  doorRuns.push({x:doorX,y:base+1,z:doorZ,facing:"south"});
   for(let d=1;d<=4;d++) {
-    const x=Math.round(ex-Math.cos(rotation)*d), z=Math.round(ez-Math.sin(rotation)*d);
-    put(x,base,z,M.glow);
+    const x=doorX, z=doorZ+d;
+    put(x,base,z,M.stone);
+    if(d===1||d===4) put(x,base+1,z,M.glow);
   }
-  // Buttress spurs make the plan irregular and visually anchored.
-  for(let a=0;a<5;a++) {
-    const t=rotation+a*1.23+seed*0.17;
-    const bx=Math.round(cx+Math.cos(t)*(rx-1)), bz=Math.round(cz+Math.sin(t)*(rz-1));
-    for(let y=base+1;y<=base+Math.floor(height*0.68);y++) {
-      put(bx,y,bz,M.cobble);
-      if(y%3===0) put(bx+1,y,bz,M.moss);
+  // Recessed clerestory lanterns illuminate the halls from the roof.
+  for(const [x,z] of [[cx-2,cz-2],[cx+2,cz+1],[cx+wingX,cz+wingZ]]) {
+    if(cells.has(x+","+z)) {
+      put(x,roofY-1,z,M.glow);
+      put(x+1,roofY-1,z,M.glow);
     }
   }
 }
 
-// North: research and planning hall, asymmetric three-lobed silhouette.
-guild(62,23,17,10,3,12,-0.18,1,M.glassLilac);
-guild(45,28,8,7,4,8,0.35,2,M.glassBlue);
-// West: ore treatment and metallurgy, larger staggered industrial mass.
-guild(27,59,15,18,3,15,0.28,3,M.glassBlue);
-guild(39,45,8,10,4,10,-0.45,4,M.glassLilac);
-// East: energy works with a taller but still subordinate angular tower hall.
-guild(99,57,14,17,3,18,-0.22,5,M.glassLilac);
-guild(88,74,8,9,5,10,0.5,6,M.glassBlue);
-// South-west: storage and AE2 logistics.
-guild(30,94,15,11,3,12,-0.38,7,M.glassBlue);
-// South-east: chemical works, separated wings and glass process galleries.
-guild(96,94,15,12,3,14,0.32,8,M.glassLilac);
+// NORTH — Research / circuit workshop: smaller, quiet, closest to ME core.
+compound({cx:62,cz:20,rx:14,rz:8,base:4,height:9,rotation:-0.08,wingX:10,wingZ:3,wingRx:7,wingRz:5,seed:1,glass:M.glassLilac});
+// WEST — Ore receiving and processing: broad irregular hall plus crushing wing.
+compound({cx:25,cz:57,rx:12,rz:15,base:3,height:13,rotation:0.14,wingX:9,wingZ:-10,wingRx:7,wingRz:8,seed:3,glass:M.glassBlue});
+// EAST — Power plant: generator hall and attached distribution / battery wing.
+compound({cx:101,cz:55,rx:12,rz:15,base:3,height:15,rotation:-0.16,wingX:-9,wingZ:10,wingRx:7,wingRz:8,seed:5,glass:M.glassLilac});
+// SOUTH-WEST — AE2 storage, crafting and logistics hall with loading annex.
+compound({cx:28,cz:96,rx:13,rz:9,base:3,height:10,rotation:-0.1,wingX:10,wingZ:-2,wingRx:7,wingRz:6,seed:7,glass:M.glassBlue});
+// SOUTH-EAST — Chemical processing: main hall plus separate reagent wing.
+compound({cx:99,cz:96,rx:13,rz:10,base:3,height:12,rotation:0.12,wingX:-10,wingZ:-3,wingRx:7,wingRz:6,seed:9,glass:M.glassLilac});
 
-// ── Raised galleries connecting the city without a rigid street grid ──
-curvedWalk([[43,54],[47,50],[51,48],[55,45],[58,40]],3,12,M.cobble,true);
-curvedWalk([[76,47],[81,44],[85,43],[89,45]],3,13,M.brick,true);
-curvedWalk([[43,73],[47,77],[51,80],[56,82]],3,10,M.brick,true);
-curvedWalk([[73,82],[78,80],[82,77],[86,74]],3,11,M.cobble,true);
-curvedWalk([[45,32],[49,36],[53,39],[58,41]],3,10,M.brick,true);
-curvedWalk([[68,40],[73,37],[77,35],[81,34]],3,11,M.cobble,true);
+// ── Circulation: one legible ring route plus curved branches to every hall ──
+// Main low-level promenade follows a broken arc around the ME plinth.
+curvedWalk([[42,48],[47,42],[54,39],[62,38],[70,39],[78,43],[84,50]],5,8,M.brick,true);
+curvedWalk([[84,50],[89,58],[89,67],[84,76]],5,7,M.stone,true);
+curvedWalk([[84,76],[77,83],[68,87],[58,87],[49,84],[42,78]],5,6,M.brick,true);
+curvedWalk([[42,78],[36,70],[35,61],[37,53],[42,48]],5,6,M.stone,true);
 
-// Secondary ground-level routes: broken, angled segments, not a grid.
-function path(points,width,y,mat) {
+// Short access spurs terminate at the actual cluster entrances.
+curvedWalk([[42,48],[37,43],[32,39],[28,35]],3,5,M.stone,true);
+curvedWalk([[37,61],[34,62],[31,64],[28,66]],3,4,M.brick,true);
+curvedWalk([[84,50],[90,46],[96,43],[101,40]],3,5,M.brick,true);
+curvedWalk([[84,76],[88,83],[93,88],[99,86]],3,5,M.stone,true);
+curvedWalk([[49,84],[43,91],[36,96],[28,105]],3,5,M.brick,true);
+
+// Functional level changes: broad switchback staircases with intermediate landings.
+function stairFlight(points,firstY,facing) {
   for(let s=0;s<points.length-1;s++) {
     const [x1,z1]=points[s], [x2,z2]=points[s+1];
     const len=Math.max(Math.abs(x2-x1),Math.abs(z2-z1));
     for(let i=0;i<=len;i++) {
       const t=i/len, x=Math.round(x1+(x2-x1)*t), z=Math.round(z1+(z2-z1)*t);
-      for(let w=-Math.floor(width/2);w<=Math.floor(width/2);w++) {
-        const px=x+(Math.abs(x2-x1)>=Math.abs(z2-z1)?0:w);
-        const pz=z+(Math.abs(x2-x1)>=Math.abs(z2-z1)?w:0);
-        put(px,y,pz,mat);
-      }
+      stairRuns.push({x,y:firstY+Math.floor(i/4),z,facing});
     }
   }
 }
-path([[62,82],[56,87],[49,88],[43,84],[39,78]],5,2,M.brick);
-path([[81,85],[87,82],[91,77],[93,70]],5,2,M.cobble);
-path([[43,43],[38,39],[34,36],[29,38]],4,2,M.brick);
-path([[83,39],[88,34],[92,31],[98,32]],4,2,M.cobble);
+stairFlight([[49,47],[47,44],[47,41],[50,38]],5,"east");
+stairFlight([[79,81],[82,78],[82,75],[79,72]],4,"west");
+stairFlight([[39,84],[36,82],[35,79],[37,76]],3,"north");
+stairFlight([[90,45],[93,42],[94,39],[92,36]],4,"south");
 
-// ── Curved staircases, switchbacks and stepped garden terraces ──
-function stairPath(points,baseY,facing) {
-  for(let s=0;s<points.length-1;s++) {
-    const [x1,z1]=points[s], [x2,z2]=points[s+1];
-    const len=Math.max(Math.abs(x2-x1),Math.abs(z2-z1));
-    for(let i=0;i<=len;i++) {
-      const t=i/len, x=Math.round(x1+(x2-x1)*t), z=Math.round(z1+(z2-z1)*t);
-      stairRuns.push({x,y:baseY+Math.floor(i/3),z,facing});
-    }
-  }
-}
-stairPath([[49,48],[47,46],[46,43],[47,40],[50,38]],4,"east");
-stairPath([[79,81],[82,79],[83,76],[82,73],[79,71]],3,"west");
-stairPath([[37,83],[35,80],[35,77],[37,74]],2,"north");
-stairPath([[91,43],[94,41],[95,38],[93,35]],3,"south");
+// A real lower approach joins the south bridge to the central promenade.
+curvedWalk([[63,119],[62,113],[61,107],[63,101],[66,95],[68,89]],5,3,M.brick,true);
+curvedWalk([[68,89],[67,85],[65,82],[63,78]],5,5,M.stone,true);
 
-// ── Dark-oak garden terraces, trees and small courtyard groves ──
+// Sphere access: preserve the sphere itself; provide a clear public gallery route.
+// The existing curved bridge and aperture remain in place.
+// ── Landscaped courts and service yards; planting stays outside machine bays ──
 function tree(x,z,y=2,r=2) {
   for(let h=0;h<4;h++) put(x,y+h,z,M.darkLog);
   for(let dy=-1;dy<=2;dy++) {
@@ -383,10 +405,9 @@ function tree(x,z,y=2,r=2) {
   }
   put(x,y+6,z,M.darkLeaves);
 }
-const trees=[[17,34],[20,42],[17,76],[23,83],[39,99],[46,104],[80,103],[108,82],[108,36],[93,18],[36,17],[53,91],[74,91]];
+const trees=[[17,31],[19,40],[16,73],[21,82],[42,104],[50,107],[77,105],[110,80],[111,35],[92,15],[36,14],[52,91],[75,92]];
 for(const [x,z] of trees) tree(x,z,2,2);
-// Low planted beds with stone edging and glowstone markers.
-for(const [cx,cz] of [[18,56],[47,94],[79,17],[109,69],[17,94],[109,97]]) {
+for(const [cx,cz] of [[17,53],[47,96],[80,15],[111,68],[17,94],[111,99]]) {
   for(let z=cz-3;z<=cz+3;z++) for(let x=cx-4;x<=cx+4;x++) {
     const d=((x-cx)/4)**2+((z-cz)/3)**2;
     if(d<=1) put(x,2,z,(d>0.72)?M.mossCobble:M.darkLeaves);
@@ -394,37 +415,32 @@ for(const [cx,cz] of [[18,56],[47,94],[79,17],[109,69],[17,94],[109,97]]) {
   put(cx,3,cz,M.glow);
 }
 
-// ── Architectural lighting: concealed glowstone in stairs, walls and walks ──
-for(let x=12;x<=115;x+=7) {
-  for(let z=12;z<=115;z+=9) {
-    const dx=x-63,dz=z-63;
-    if(dx*dx+dz*dz<44*44 && dx*dx+dz*dz>22*22 && (x+z)%3===0) put(x,2,z,M.glow);
+// ── Architectural lighting: repeated concealed fixtures, never random floor lamps ──
+for(let a=0;a<32;a++) {
+  const t=2*Math.PI*a/32, x=Math.round(63+Math.cos(t)*18), z=Math.round(62+Math.sin(t)*18);
+  put(x,20,z,(a%4===0)?M.glow:M.chiseled);
+}
+for(const [x,z,y] of [[42,48,9],[84,50,9],[84,76,8],[42,78,7],[28,35,6],[28,66,5],[101,40,6],[99,86,6],[28,105,6],[63,101,4]]) {
+  put(x,y,z,M.glow);
+  put(x+1,y,z,M.stone);
+}
+for(let x=14;x<=114;x+=8) {
+  for(let z=14;z<=114;z+=10) {
+    const dx=x-63,dz=z-63, r=Math.sqrt(dx*dx+dz*dz);
+    if(r>24&&r<43&&(x+z)%4===0) put(x,3,z,M.glow);
   }
 }
-for(const [x,z] of [[63,44],[47,53],[81,49],[42,78],[85,78],[30,39],[99,35],[30,82],[97,82]]) {
-  put(x,5,z,M.glow);
-  put(x+1,5,z,M.glow);
-}
-for(let a=0;a<24;a++) {
-  const t=2*Math.PI*a/24, x=Math.round(63+Math.cos(t)*18), z=Math.round(62+Math.sin(t)*18);
-  put(x,20,z,M.glow);
-}
-
-// ── Main entrance ensemble on the south causeway ──
-for(let side of [-1,1]) {
-  const cx=63+side*13, cz=108;
-  for(let y=2;y<=17;y++) {
-    const r=5-Math.floor((y-2)/6);
-    for(let z=cz-r;z<=cz+r;z++) for(let x=cx-r;x<=cx+r;x++) {
-      const d=Math.abs(x-cx)+Math.abs(z-cz);
-      if(d>=r*1.15 && d<=r*2.0) put(x,y,z,(y%5===0)?M.moss:M.brick);
-    }
+// Low, broad entrance portal: functional threshold, not ornamental towers.
+for(let x=55;x<=71;x++) {
+  put(x,5,109,M.brick);
+  if(x===55||x===71) {
+    for(let y=6;y<=12;y++) put(x,y,109,(y%3===0)?M.chiseled:M.stone);
   }
-  for(let y=3;y<=15;y+=3) put(cx, y, cz, M.glow);
 }
-curvedWalk([[63,119],[61,115],[59,111],[58,106]],5,4,M.brick,true);
-curvedWalk([[63,107],[66,103],[69,99],[73,96]],5,3,M.cobble,true);
-
+for(let x=56;x<=70;x++) {
+  put(x,12,109,M.brick);
+  if(x%3===0) put(x,13,109,M.glow);
+}
 // ── Final voxel compression into Fill components ──
 const rows=new Map();
 for(const [k,mat] of vox.entries()) {
@@ -452,9 +468,10 @@ const stairs=stairRuns.map((s,i)=>
 
 export default function Design() {
   return (
-    <Structure name="IRON CITADEL — THE FLOATING CORE" size={SIZE} viewHeight={920}>
+    <Structure name="IRON CITADEL — THE FLOATING CORE" size={SIZE} viewHeight={980}>
       {fills}
       {stairs}
+      {doorRuns.map((d,i)=><Door key={"door-"+i} block={M.door} at={[d.x,d.y,d.z]} facing={d.facing}/> )}
     </Structure>
   );
 }
