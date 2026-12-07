@@ -10,13 +10,13 @@ const key=(s)=>`${s}-${seq++}`;
 
 const B={
   titanium:"minecraft:iron_block@0",
-  pearl:"minecraft:quartz_block@0",
+  pearl:"chisel:marble@0",
   dark:"minecraft:obsidian@0",
   glass:"minecraft:stained_glass@3",
   clear:"minecraft:glass@0",
   cyan:"minecraft:diamond_block@0",
   blue:"minecraft:lapis_block@0",
-  deck:"minecraft:quartz_block@0"
+  deck:"minecraft:stonebrick@0"
 };
 
 function putCube(x,y,z,r,block,tag){
@@ -80,7 +80,7 @@ function capsule(cx,cy,cz,rx,ry,rz,phase,tag){
   sweptCurve(t=>{
     const a=-1.05+2.1*t;
     return [cx+(rx+1)*Math.cos(a),cy+ry*0.72+2*Math.sin(a*2+phase),cz+(rz+1)*Math.sin(a)];
-  },48,1,B.pearl,tag+"-ridge");
+  },36,0,B.pearl,tag+"-ridge");
   // Small glowing ventral nodes.
   for(let i=0;i<5;i++){
     const a=phase+i*1.17;
@@ -101,7 +101,7 @@ sweptCurve(t=>{
 sweptCurve(t=>{
   const a=2*Math.PI*t+0.8;
   return [CX+55*Math.cos(a),CY+25*Math.sin(a),CZ+76*Math.sin(a)*0.82];
-},420,1,B.pearl,"great-orbit-b");
+},300,0,B.pearl,"great-orbit-b");
 sweptCurve(t=>{
   const a=2*Math.PI*t+2.1;
   return [CX+68*Math.cos(a)*0.82,CY-19*Math.sin(a+0.4),CZ+61*Math.sin(a)];
@@ -122,7 +122,7 @@ for(let i=0;i<3;i++){
     const a=2*Math.PI*t;
     const r=31+9*Math.cos(3*a+phase);
     return [CX+r*Math.cos(a),CY+22*Math.sin(2*a+phase),CZ+r*Math.sin(a)];
-  },360,2,B.pearl,"singularity-crown");
+  },240,1,B.pearl,"singularity-crown");
   sweptCurve(t=>{
     const a=2*Math.PI*t;
     const r=34+8*Math.cos(3*a+phase);
@@ -178,7 +178,7 @@ for(let i=0;i<3;i++){
     const bend=0.16*Math.sin(Math.PI*t);
     const q=a+bend;
     return [CX+r*Math.cos(q),18+12*Math.sin(Math.PI*t)+i*5,CZ+r*Math.sin(q)];
-  },130,2,B.pearl,"dock-petal");
+  },95,1,B.pearl,"dock-petal");
   sweptCurve(t=>{
     const r=72+15*t;
     const q=a+0.16*Math.sin(Math.PI*t);
@@ -208,7 +208,7 @@ for(let i=0;i<3;i++){
     const a=-1.15+2.3*t;
     const r=47+39*Math.sin(Math.PI*t);
     return [CX+r*Math.cos(a+phase),CY+25*Math.sin(Math.PI*t)+9*Math.sin(a*2+phase),CZ+r*Math.sin(a+phase)];
-  },190,2,B.pearl,"outer-blade");
+  },140,1,B.pearl,"outer-blade");
   sweptCurve(t=>{
     const a=-1.15+2.3*t;
     const r=50+39*Math.sin(Math.PI*t);
