@@ -121,6 +121,19 @@ bridge(63,112,63,123,7);
 bridge(5,63,16,63,7);
 bridge(111,63,123,63,7);
 
+// Ring helper retained for the protected ME plinth geometry.
+function terraceRing(cx,cz,outer,inner,y,mat,phase=0) {
+  for(let z=cz-outer-1;z<=cz+outer+1;z++) for(let x=cx-outer-1;x<=cx+outer+1;x++) {
+    const dx=x-cx,dz=z-cz,r=Math.sqrt(dx*dx+dz*dz),a=Math.atan2(dz,dx);
+    const wav=1.5*Math.sin(3*a+phase)+0.8*Math.sin(7*a-phase);
+    if(r<=outer+wav && r>=inner+wav*0.35) {
+      const gap=(Math.abs(Math.atan2(Math.sin(a-phase),Math.cos(a-phase)))<0.16) ||
+                (Math.abs(Math.atan2(Math.sin(a-2.25),Math.cos(a-2.25)))<0.12);
+      if(!gap) put(x,y,z,mat);
+    }
+  }
+}
+
 // ── Central ME core: protected original geometry starts here ──────────
 // ── Refined ME plinth: layered stonework, no cobble-dominant mass ──
 function disc(cx,cz,r,y,mat,rough=0.025) {
