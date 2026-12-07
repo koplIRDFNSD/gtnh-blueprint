@@ -72,7 +72,7 @@ for(let p=6;p<=120;p+=6) {
   if(p+2<55 || p>72) box(p,11,122,p+2,12,125,1);
 }
 
-// ── Eight watchtowers: four corners and four intermediate bastions ───
+// ── Nine watchtowers: four corners, three side bastions and two gate flanks ───
 function tower(x,z,w=13,d=13) {
   const x2=x+w-1, z2=z+d-1;
   // Foundation plinth
@@ -109,16 +109,17 @@ function tower(x,z,w=13,d=13) {
   box(x2,10,z+6,x2,13,z+6,4);
 }
 
-// Corner towers
-tower(6,6);       // north-west
-tower(109,6);     // north-east
-tower(6,109);     // south-west
-tower(109,109);   // south-east
-// Intermediate bastions along the four sides
-tower(57,6);
-tower(57,109);
-tower(6,57);
-tower(109,57);
+// Corner towers, joined directly to the perimeter walls
+tower(5,5);       // north-west
+tower(111,5);     // north-east
+tower(5,111);     // south-west
+tower(111,111);   // south-east
+// Intermediate bastions and gate flanks
+tower(57,5);      // north mid-wall
+tower(5,57);      // west mid-wall
+tower(111,57);    // east mid-wall
+tower(32,111);    // south-west gate flank
+tower(83,111);    // south-east gate flank
 
 // ── Main southern gatehouse: monumental flanking blocks and overhead arch
 // Side gate piers
