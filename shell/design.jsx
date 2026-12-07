@@ -303,8 +303,17 @@ function pavilion(cfg) {
     if(has(cells,x,z)) put(x,roofY-1,z,M.glow);
   }
   // Entrance threshold and short ramp are part of the footprint approach.
-  const ex=entrySide==="west"?cx-1:entrySide==="east"?cx+1:cx;
-  const ez=entrySide==="north"?cz-1:entrySide==="south"?cz+1:cz;
+  const candidates=boundary.filter(([x,z])=>
+    entrySide==="south" ? z>cz :
+    entrySide==="north" ? z<cz :
+    entrySide==="west" ? x<cx : x>cx
+  ).sort((a,b)=>{
+    if(entrySide==="south") return b[1]-a[1] || Math.abs(a[0]-cx)-Math.abs(b[0]-cx);
+    if(entrySide==="north") return a[1]-b[1] || Math.abs(a[0]-cx)-Math.abs(b[0]-cx);
+    if(entrySide==="west") return a[0]-b[0] || Math.abs(a[1]-cz)-Math.abs(b[1]-cz);
+    return b[0]-a[0] || Math.abs(a[1]-cz)-Math.abs(b[1]-cz);
+  });
+  const [ex,ez]=candidates[0] || [cx,cz];
   doorRuns.push({x:ex,y:base+1,z:ez,facing:entrySide});
   for(let d=1;d<=5;d++) {
     const px=entrySide==="west"?ex-d:entrySide==="east"?ex+d:ex;
@@ -473,7 +482,7 @@ for(const [rk,xs] of rows.entries()) {
   for(let i=1;i<=xs.length;i++) {
     const x=xs[i];
     if(x===prev+1) { prev=x; continue; }
-    fills.push(<Fill key={"voxel-"+(serial++)} block={mat} from={[start,y,z]} to={[prev,y,z}/>);
+    fills.push(<Fill key={"voxel-"+(serial++)} block={mat} from={[start,y,z]} to={[prev,y,z]}/>);
     start=x; prev=x;
   }
 }
