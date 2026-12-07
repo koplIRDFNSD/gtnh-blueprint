@@ -1,209 +1,247 @@
-// ICHIGO KUROSAKI — BANKAI / refined full-body voxel sculpture
-// GTNH 2.9.0 | 48 x 80 x 48 | front faces -Z
-// Built from confirmed vanilla/Chisel palette blocks; no decorative placeholder geometry.
+// ICHIGO KUROSAKI — BANKAI: large-format voxel character sculpture
+// GTNH 2.9.0 | 112 x 176 x 112 | face points toward -Z.
+// Geometry is voxel-rasterized from smooth 3D volumes, then merged into cuboids.
+// This avoids the crude stair-stepped rods and stacked boxes of the earlier draft.
 
-const { Structure, Fill, Block } = window.GtnhBlueprint;
-const SIZE = [48, 80, 48];
-const P = [];
-let id = 0;
-const B = {
-  plinth: "minecraft:stonebrick@0",
-  plinthDark: "minecraft:stonebrick@2",
-  trim: "minecraft:quartz_block@0",
-  black: "minecraft:wool@15",
-  blackClay: "minecraft:stained_hardened_clay@15",
-  charcoal: "minecraft:wool@8",
-  charcoalClay: "minecraft:stained_hardened_clay@7",
-  white: "minecraft:wool@0",
-  ivory: "minecraft:quartz_block@0",
-  skin: "minecraft:hardened_clay@0",
-  skinShade: "minecraft:stained_hardened_clay@8",
-  skinLight: "minecraft:wool@0",
-  orange: "minecraft:wool@1",
-  orangeClay: "minecraft:stained_hardened_clay@1",
-  orangeDark: "minecraft:stained_hardened_clay@14",
-  red: "minecraft:wool@14",
-  redDark: "minecraft:stained_hardened_clay@14",
-  steel: "minecraft:iron_block@0",
-  silver: "minecraft:stone@0"
-};
-const k = (name) => name + "-" + (id++);
-function box(x1,y1,z1,x2,y2,z2,block,name) {
-  const a=[Math.min(x1,x2),Math.min(y1,y2),Math.min(z1,z2)];
-  const b=[Math.max(x1,x2),Math.max(y1,y2),Math.max(z1,z2)];
-  P.push(<Fill key={k(name)} block={block} from={a} to={b}/>);
+const { Structure, Fill } = window.GtnhBlueprint;
+const W=112, H=176, L=112;
+const palette = [
+  "minecraft:air@0",                         // 0 unused / transparent
+  "minecraft:stonebrick@0",                  // 1 base stone
+  "minecraft:stonebrick@2",                  // 2 cracked stone
+  "minecraft:quartz_block@0",                // 3 ivory trim
+  "minecraft:wool@15",                       // 4 deep black
+  "minecraft:stained_hardened_clay@15",      // 5 robe black
+  "minecraft:wool@8",                        // 6 charcoal
+  "minecraft:stained_hardened_clay@7",       // 7 muted grey
+  "minecraft:hardened_clay@0",               // 8 skin
+  "minecraft:stained_hardened_clay@8",       // 9 skin shadow
+  "minecraft:wool@0",                        // 10 skin highlight / white
+  "minecraft:wool@1",                        // 11 vivid orange hair
+  "minecraft:stained_hardened_clay@1",       // 12 deep orange hair
+  "minecraft:stained_hardened_clay@14",      // 13 red accents
+  "minecraft:wool@14",                       // 14 crimson sash
+  "minecraft:iron_block@0",                  // 15 steel
+  "minecraft:stone@0"                        // 16 blade grey edge
+];
+const V=new Uint8Array(W*H*L);
+const idx=(x,y,z)=>x+W*(z+L*y);
+function paint(x,y,z,m) {
+  x=Math.round(x); y=Math.round(y); z=Math.round(z);
+  if(x>=0&&x<W&&y>=0&&y<H&&z>=0&&z<L) V[idx(x,y,z)]=m;
 }
-function voxel(x,y,z,block,name) {
-  P.push(<Block key={k(name)} block={block} at={[Math.round(x),Math.round(y),Math.round(z)]}/>);
-}
-function ell(cx,cy,cz,rx,ry,rz,block,name) {
-  for(let dy=-ry;dy<=ry;dy++) {
-    const fy=1-(dy*dy)/(ry*ry);
-    if(fy<0) continue;
-    const ax=Math.max(1,Math.floor(rx*Math.sqrt(fy)));
-    const az=Math.max(1,Math.floor(rz*Math.sqrt(fy)));
-    for(let dz=-az;dz<=az;dz++) {
-      const fz=1-(dz*dz)/(az*az);
-      if(fz<0) continue;
-      const half=Math.floor(ax*Math.sqrt(fz));
-      box(cx-half,cy+dy,cz+dz,cx+half,cy+dy,cz+dz,block,name);
-    }
+function ell(cx,cy,cz,rx,ry,rz,m) {
+  const x0=Math.max(0,Math.floor(cx-rx-1)), x1=Math.min(W-1,Math.ceil(cx+rx+1));
+  const y0=Math.max(0,Math.floor(cy-ry-1)), y1=Math.min(H-1,Math.ceil(cy+ry+1));
+  const z0=Math.max(0,Math.floor(cz-rz-1)), z1=Math.min(L-1,Math.ceil(cz+rz+1));
+  for(let y=y0;y<=y1;y++) for(let z=z0;z<=z1;z++) for(let x=x0;x<=x1;x++) {
+    const q=((x-cx)/rx)**2+((y-cy)/ry)**2+((z-cz)/rz)**2;
+    if(q<=1) paint(x,y,z,m);
   }
 }
-function rod(a,b,r,block,name) {
-  const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];
-  const n=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy),Math.abs(dz))*2));
-  for(let i=0;i<=n;i++) {
-    const t=i/n, x=Math.round(a[0]+dx*t), y=Math.round(a[1]+dy*t), z=Math.round(a[2]+dz*t);
-    box(x-r,y-r,z-r,x+r,y+r,z+r,block,name);
+function capsule(a,b,r,m,rEnd=r) {
+  const minX=Math.max(0,Math.floor(Math.min(a[0],b[0])-Math.max(r,rEnd)-1));
+  const maxX=Math.min(W-1,Math.ceil(Math.max(a[0],b[0])+Math.max(r,rEnd)+1));
+  const minY=Math.max(0,Math.floor(Math.min(a[1],b[1])-Math.max(r,rEnd)-1));
+  const maxY=Math.min(H-1,Math.ceil(Math.max(a[1],b[1])+Math.max(r,rEnd)+1));
+  const minZ=Math.max(0,Math.floor(Math.min(a[2],b[2])-Math.max(r,rEnd)-1));
+  const maxZ=Math.min(L-1,Math.ceil(Math.max(a[2],b[2])+Math.max(r,rEnd)+1));
+  const vx=b[0]-a[0],vy=b[1]-a[1],vz=b[2]-a[2], vv=vx*vx+vy*vy+vz*vz;
+  for(let y=minY;y<=maxY;y++) for(let z=minZ;z<=maxZ;z++) for(let x=minX;x<=maxX;x++) {
+    let t=vv?((x-a[0])*vx+(y-a[1])*vy+(z-a[2])*vz)/vv:0;
+    t=Math.max(0,Math.min(1,t));
+    const dx=x-(a[0]+vx*t),dy=y-(a[1]+vy*t),dz=z-(a[2]+vz*t);
+    const rr=r+(rEnd-r)*t;
+    if(dx*dx+dy*dy+dz*dz<=rr*rr) paint(x,y,z,m);
   }
 }
-function tapered(cx,cz,y0,y1,rx0,rz0,rx1,rz1,block,name) {
+function taperedSkirt(cx,cz,y0,y1,rx0,rz0,rx1,rz1,m) {
   for(let y=y0;y<=y1;y++) {
     const t=(y-y0)/(y1-y0);
-    const rx=Math.max(1,Math.round(rx0+(rx1-rx0)*t));
-    const rz=Math.max(1,Math.round(rz0+(rz1-rz0)*t));
-    for(let z=cz-rz;z<=cz+rz;z++) {
-      const q=1-((z-cz)*(z-cz))/(rz*rz);
-      if(q<0) continue;
-      const half=Math.floor(rx*Math.sqrt(q));
-      box(cx-half,y,z,cx+half,y,z,block,name);
-    }
+    const rx=rx0+(rx1-rx0)*t, rz=rz0+(rz1-rz0)*t;
+    for(let z=Math.floor(cz-rz);z<=Math.ceil(cz+rz);z++)
+      for(let x=Math.floor(cx-rx);x<=Math.ceil(cx+rx);x++)
+        if(((x-cx)/rx)**2+((z-cz)/rz)**2<=1) paint(x,y,z,m);
   }
 }
 
-// --- Monumental stepped base ---
-box(8,0,8,39,1,39,B.plinthDark,"base-lower");
-box(6,2,6,41,3,41,B.plinth,"base-main");
-box(8,4,8,39,4,39,B.trim,"base-topline");
-box(10,5,10,37,5,37,B.plinthDark,"base-inner");
-box(13,6,13,34,6,34,B.plinth,"base-stage");
-box(15,7,15,32,7,32,B.trim,"base-stage-trim");
-box(17,8,17,30,8,30,B.plinthDark,"base-stage-core");
-for(let x=14;x<=33;x+=3){ voxel(x,5,9,B.steel,"front-rivet"); voxel(x,5,36,B.steel,"back-rivet"); }
-for(let z=14;z<=33;z+=3){ voxel(9,5,z,B.steel,"left-rivet"); voxel(36,5,z,B.steel,"right-rivet"); }
+// ── Monumental plinth: stepped stone, bright reveal bands, corner studs ──
+ell(56,5,56,31,5,31,1);
+ell(56,9,56,28,2,28,2);
+ell(56,11,56,25,1,25,3);
+ell(56,13,56,22,2,22,1);
+for(let a=0;a<16;a++){
+  const t=a*Math.PI/8;
+  ell(56+25*Math.cos(t),11,56+25*Math.sin(t),1,1,1,15);
+}
 
-// --- Feet, sandals, and separated hakama legs ---
-ell(20,10,23,4,2,5,B.blackClay,"left-sandal");
-ell(29,10,23,4,2,5,B.blackClay,"right-sandal");
-box(17,11,18,23,12,20,B.charcoal,"left-sandal-sole");
-box(26,11,18,32,12,20,B.charcoal,"right-sandal-sole");
-box(19,12,19,21,13,24,B.white,"left-sandal-strap");
-box(28,12,19,30,13,24,B.white,"right-sandal-strap");
-tapered(20,24,12,34,3,3,4,4,B.blackClay,"left-hakama-leg");
-tapered(29,24,12,34,3,3,4,4,B.black,"right-hakama-leg");
-// Angular folds on the front plane of the trousers.
-rod([18,16,20],[19,30,20],0,B.charcoal,"left-trouser-fold");
-rod([22,15,20],[21,31,20],0,B.charcoal,"left-inner-fold");
-rod([28,15,20],[27,31,20],0,B.charcoal,"right-inner-fold");
-rod([31,16,20],[30,30,20],0,B.charcoal,"right-trouser-fold");
-box(17,33,20,23,34,21,B.black,"left-knee-shadow");
-box(26,33,20,32,34,21,B.black,"right-knee-shadow");
+// ── Feet and legs: separated stance, sandals, sculpted shin and knee volumes ──
+ell(43,17,47,7,3,10,4); ell(69,17,47,7,3,10,4);
+ell(43,18,44,5,2,7,6); ell(69,18,44,5,2,7,6);
+capsule([39,19,41],[47,19,51],1,10);
+capsule([65,19,41],[73,19,51],1,10);
+capsule([43,21,48],[42,43,51],5,5,4);
+capsule([69,21,48],[70,43,51],5,4,4);
+ell(42,44,51,6,6,6,5); ell(70,44,51,6,6,6,4);
+capsule([42,47,51],[40,67,53],4,5,4);
+capsule([70,47,51],[72,67,53],4,4,4);
+capsule([39,26,45],[40,61,45],1,6);
+capsule([45,27,45],[44,61,45],1,6);
+capsule([67,27,45],[68,61,45],1,6);
+capsule([73,26,45],[72,61,45],1,6);
 
-// --- Shihakusho torso, shaped shoulders and waist ---
-tapered(24,25,32,52,5,4,8,5,B.blackClay,"robe-core");
-ell(24,34,25,8,4,5,B.black,"robe-waist-volume");
-ell(24,49,25,10,4,5,B.blackClay,"shoulder-mantle");
-box(16,35,20,32,38,21,B.black,"waist-overlap");
-for(let x=17;x<=30;x+=3) rod([x,35,19],[x+(x<24?1:-1),48,20],0,B.charcoal,"robe-pleat");
-rod([17,49,20],[22,40,19],1,B.white,"left-inner-lapel");
-rod([31,49,20],[25,39,19],1,B.white,"right-inner-lapel");
-rod([19,47,19],[25,40,18],0,B.ivory,"lapel-edge");
-rod([29,47,19],[24,40,18],0,B.ivory,"lapel-edge");
-box(15,37,19,16,47,20,B.charcoal,"left-chest-shadow");
-box(32,37,19,33,47,20,B.charcoal,"right-chest-shadow");
+// ── Flowing split hakama / robe skirt, with real volume around both legs ──
+taperedSkirt(56,57,34,79,12,10,23,16,5);
+ell(56,39,57,20,7,15,4);
+ell(56,47,57,19,5,14,5);
+// Split front opening exposes the two trouser legs.
+for(let y=35;y<=76;y++){
+  const t=(y-35)/41, half=Math.round(2+7*t);
+  for(let x=56-half;x<=56+half;x++) for(let z=38;z<=43;z++) paint(x,y,z,0);
+}
+// Long diagonal cloth folds and layered hem highlights.
+capsule([37,73,40],[43,39,39],1,6,0);
+capsule([46,75,40],[48,39,39],1,6,0);
+capsule([66,75,40],[64,39,39],1,6,0);
+capsule([75,72,41],[69,39,39],1,6,0);
+capsule([34,39,56],[28,18,61],3,5,1);
+capsule([78,39,56],[84,18,61],3,4,1);
+capsule([30,20,61],[27,14,63],2,6,0);
+capsule([82,20,61],[85,14,63],2,6,0);
 
-// --- Broad flowing sleeves and forearms ---
-ell(14,47,25,5,5,5,B.blackClay,"left-shoulder");
-rod([14,47,25],[9,39,24],3,B.blackClay,"left-sleeve-upper");
-rod([9,39,24],[7,32,22],2,B.black,"left-sleeve-cuff");
-box(5,31,20,10,33,25,B.white,"left-cuff-lining");
-rod([7,32,22],[8,27,20],1,B.skin,"left-forearm");
-ell(8,25,20,2,2,2,B.skin,"left-hand");
-ell(34,47,25,5,5,5,B.blackClay,"right-shoulder");
-rod([34,47,25],[38,43,23],3,B.blackClay,"right-sleeve-upper");
-rod([38,43,23],[37,39,20],2,B.black,"right-sleeve-cuff");
-box(35,38,18,39,40,23,B.white,"right-cuff-lining");
-rod([37,39,20],[38,45,17],1,B.skin,"right-forearm");
-ell(38,46,17,2,2,2,B.skin,"right-hand");
+// ── Torso and shoulders: layered shihakusho with a strong V silhouette ──
+ell(56,91,55,14,19,11,5);
+ell(56,105,55,20,9,12,5);
+ell(56,82,55,14,8,11,4);
+capsule([42,106,54],[70,106,54],8,5);
+capsule([47,96,43],[55,84,42],2,6);
+capsule([65,96,43],[57,84,42],2,6);
+capsule([46,101,43],[55,91,42],1,3);
+capsule([66,101,43],[57,91,42],1,3);
+// Chest seam and robe folds.
+capsule([42,102,43],[53,88,42],1,6);
+capsule([70,102,43],[59,88,42],1,6);
+capsule([48,85,43],[47,73,43],1,6);
+capsule([64,85,43],[65,73,43],1,6);
 
-// --- Red obi sash and long trailing tie ---
-box(16,35,19,32,37,20,B.redDark,"obi-shadow");
-box(16,36,18,32,38,19,B.red,"obi-front");
-box(18,38,18,30,38,19,B.redDark,"obi-top-seam");
-rod([30,37,19],[34,29,21],1,B.red,"obi-hanging-tail");
-rod([31,36,19],[35,29,21],0,B.white,"obi-tail-highlight");
+// ── Sleeves and arms: asymmetrical pose, one hand low, sword arm raised ──
+ell(39,105,56,10,10,11,5);
+capsule([39,105,56],[31,91,55],7,5,5);
+capsule([31,91,55],[28,79,49],5,4,3);
+ell(27,76,47,4,5,4,8);
+ell(73,105,56,10,10,11,5);
+capsule([73,105,56],[80,112,58],7,5,5);
+capsule([80,112,58],[82,122,56],5,4,3);
+ell(83,125,55,4,5,4,8);
 
-// --- Neck, face, ears, jaw, and facial planes (face toward -Z) ---
-box(21,51,22,27,55,26,B.skin,"neck");
-ell(24,61,24,6,8,5,B.skin,"face");
-ell(18,61,24,1,2,2,B.skin,"left-ear");
-ell(30,61,24,1,2,2,B.skin,"right-ear");
-// Face planes and jaw shadow.
-box(20,56,19,28,58,20,B.skinShade,"jaw-shadow");
-box(21,58,18,27,65,19,B.skin,"face-front");
-box(21,64,18,27,65,19,B.skinLight,"brow-plane");
-// Eyes, brows, nose bridge and determined mouth.
-box(20,62,17,22,63,18,B.black,"left-eye");
-box(26,62,17,28,63,18,B.black,"right-eye");
-voxel(21,62,16,B.white,"left-eye-glint");
-voxel(27,62,16,B.white,"right-eye-glint");
-box(20,64,17,22,65,18,B.blackClay,"left-brow");
-box(26,64,17,28,65,18,B.blackClay,"right-brow");
-box(23,59,17,24,61,18,B.skinLight,"nose");
-box(22,57,17,26,57,18,B.blackClay,"mouth");
-box(23,56,17,25,56,18,B.redDark,"lower-lip");
+// ── Obi: vivid red wrapped sash, knot and long ribbon ──
+capsule([41,80,43],[71,80,43],3,14);
+capsule([42,84,43],[70,84,43],1,13);
+ell(69,81,44,5,4,3,13);
+capsule([69,79,44],[77,65,48],2,14,1);
+capsule([72,80,44],[80,68,49],1,10,1);
 
-// --- Ichigo's unmistakable layered orange hair ---
-ell(24,67,24,7,5,6,B.orangeClay,"hair-under-cap");
-ell(24,69,24,7,4,6,B.orange,"hair-crown");
-ell(24,70,25,6,3,5,B.orangeDark,"hair-shadow-layer");
-// Individual tapered locks fan outward rather than forming a round helmet.
-const locks=[
- [[19,68,23],[14,72,25]], [[20,70,22],[17,77,24]],
- [[22,71,22],[21,78,23]], [[24,72,22],[25,79,23]],
- [[26,71,22],[29,78,24]], [[28,69,23],[34,75,25]],
- [[18,66,24],[12,69,27]], [[30,66,24],[36,70,27]],
- [[19,64,20],[15,68,17]], [[22,65,19],[21,70,15]],
- [[26,65,19],[28,70,15]], [[29,64,21],[34,68,18]],
- [[20,68,27],[16,73,31]], [[28,68,27],[33,73,31]]
+// ── Neck and head: jaw, cheekbones, ears, facial planes ──
+capsule([56,108,54],[56,119,53],6,8,5);
+ell(56,132,52,10,14,8,8);
+ell(45,132,53,2,4,3,8); ell(67,132,53,2,4,3,8);
+ell(56,122,48,7,4,5,9);
+ell(56,135,45,9,8,5,8);
+// Face plane is toward -Z. Nose bridge and chin.
+capsule([56,129,40],[56,121,41],1,8,2);
+ell(56,119,43,3,2,2,9);
+capsule([51,117,41],[61,117,41],1,9);
+// Eyes with angular brows, dark irises and tiny highlights.
+capsule([48,133,40],[53,133,39],1,4);
+capsule([59,133,39],[64,133,40],1,4);
+ell(50,132,38,1,1,1,10); ell(62,132,38,1,1,1,10);
+capsule([47,136,40],[53,137,39],1,4);
+capsule([59,137,39],[65,136,40],1,4);
+capsule([53,124,40],[59,124,40],1,9);
+
+// ── Hair cap and individually swept, tapered spikes ──
+ell(56,143,53,12,8,9,12);
+ell(56,147,55,11,6,9,11);
+ell(56,149,58,8,4,7,12);
+// Crown spikes radiate upward and backward; temple locks frame the face.
+const hair=[
+ [[47,145,50],[39,154,53],4,1],
+ [[49,149,50],[45,164,54],4,1],
+ [[53,151,50],[52,169,54],4,1],
+ [[57,152,50],[60,170,54],4,1],
+ [[61,150,51],[68,165,55],4,1],
+ [[65,146,52],[76,158,57],4,1],
+ [[46,140,51],[36,148,55],3,1],
+ [[66,140,51],[77,149,57],3,1],
+ [[48,137,47],[39,145,42],3,1],
+ [[53,139,46],[50,150,40],3,1],
+ [[59,139,46],[63,150,40],3,1],
+ [[64,137,47],[73,145,43],3,1],
+ [[49,146,59],[41,157,67],3,1],
+ [[63,146,59],[71,157,67],3,1],
+ [[52,148,61],[49,160,69],3,1],
+ [[60,148,61],[64,160,69],3,1]
 ];
-for(const s of locks) rod(s[0],s[1],1,B.orange,"hair-lock");
-const fineLocks=[
- [[21,69,21],[19,75,21]], [[24,70,20],[24,77,19]],
- [[27,69,21],[30,75,21]], [[17,66,22],[13,70,22]],
- [[31,66,22],[35,70,22]]
-];
-for(const s of fineLocks) rod(s[0],s[1],0,B.orangeClay,"hair-highlight");
-// Layered fringe over the forehead without obscuring both eyes.
-rod([19,68,19],[20,64,17],1,B.orange,"left-fringe");
-rod([23,69,18],[23,64,16],1,B.orange,"centre-fringe");
-rod([27,68,19],[27,64,17],1,B.orange,"right-fringe");
+for(const h of hair) capsule(h[0],h[1],h[2],11,1);
+capsule([48,141,43],[50,133,39],3,11,1);
+capsule([55,143,42],[56,133,38],3,11,1);
+capsule([63,141,43],[62,133,39],3,11,1);
 
-// --- Bankai Tensa Zangetsu: oversized black blade, silver edge and wrapped grip ---
-// Held across the right side, blade rising high behind the head.
-rod([38,47,17],[44,76,25],1,B.blackClay,"tensa-blade");
-rod([39,48,16],[45,76,24],0,B.steel,"tensa-cutting-edge");
-rod([37,48,18],[43,76,26],0,B.charcoal,"tensa-spine-highlight");
-// Guard at the base of the blade and long crimson-black hilt.
-rod([35,47,15],[41,45,19],1,B.black,"tensa-guard");
-rod([36,46,16],[32,39,18],1,B.redDark,"tensa-hilt");
-rod([35,45,16],[31,40,18],0,B.red,"tensa-hilt-wrap");
-for(let i=0;i<4;i++) voxel(35-i,45-i,16+i,B.white,"hilt-wrap-detail");
-// Hand closes around the hilt.
-ell(36,46,17,2,2,2,B.skin,"sword-grip-hand");
+// ── Bankai Tensa Zangetsu: long, broad black blade with steel edge ──
+// The sword rises behind the right shoulder and above the hair.
+capsule([82,125,57],[96,169,72],4,5,2);
+capsule([84,126,54],[98,169,69],1,15,0);
+capsule([79,126,60],[93,169,75],1,6,0);
+// Distinct crossguard and long wrapped hilt.
+capsule([76,125,53],[88,121,64],2,4,1);
+capsule([78,123,55],[68,110,59],3,13,2);
+capsule([77,122,54],[69,112,58],1,6,0);
+for(let i=0;i<6;i++) capsule([76-i,121-i,55+i],[77-i,120-i,55+i],1,10,0);
+ell(82,125,56,4,4,4,8);
 
-// --- Split coat tails and back silhouette ---
-rod([17,35,29],[13,19,31],2,B.blackClay,"left-coat-tail");
-rod([31,35,29],[35,18,31],2,B.blackClay,"right-coat-tail");
-rod([14,20,30],[11,12,32],1,B.black,"left-tail-tip");
-rod([34,20,30],[38,12,32],1,B.black,"right-tail-tip");
-rod([16,29,27],[14,20,29],0,B.charcoal,"left-tail-fold");
-rod([32,29,27],[35,20,29],0,B.charcoal,"right-tail-fold");
-// A white inner hem flashes between the split coat panels.
-rod([19,18,27],[18,12,28],0,B.white,"left-inner-hem");
-rod([29,18,27],[32,12,28],0,B.white,"right-inner-hem");
+// ── Fine finishing: cuffs, robe piping, hair highlights, blade glint ──
+capsule([25,78,45],[30,78,47],1,10);
+capsule([79,113,53],[84,116,54],1,10);
+capsule([42,76,40],[50,70,40],1,6,0);
+capsule([62,70,40],[70,76,40],1,6,0);
+capsule([49,151,49],[51,158,51],1,12,0);
+capsule([60,151,49],[62,158,51],1,12,0);
 
+// ── Compress voxel field into merged cuboids, dramatically reducing scene nodes ──
+const parts=[];
+let serial=0;
+for(let y=0;y<H;y++) {
+  // Runs are merged across adjacent Z rows when their X interval and material match.
+  const active=new Map();
+  for(let z=0;z<L;z++) {
+    const row=new Map();
+    let x=0;
+    while(x<W) {
+      const m=V[idx(x,y,z)];
+      if(m===0){x++;continue;}
+      const start=x;
+      while(x+1<W && V[idx(x+1,y,z)]===m) x++;
+      const end=x;
+      const key=m+":"+start+":"+end;
+      row.set(key,{m,start,end});
+      x++;
+    }
+    for(const [key,run] of active) {
+      if(!row.has(key)) {
+        parts.push({m:run.m,x0:run.start,x1:run.end,y0:y,y1:y,z0:run.z0,z1:run.z1});
+        active.delete(key);
+      }
+    }
+    for(const [key,run] of row) {
+      const prev=active.get(key);
+      if(prev) prev.z1=z;
+      else active.set(key,{...run,z0:z,z1:z});
+    }
+  }
+  for(const run of active.values())
+    parts.push({m:run.m,x0:run.start,x1:run.end,y0:y,y1:y,z0:run.z0,z1:run.z1});
+}
+const blocks=parts.map(p=><Fill key={"voxel-"+(serial++)} block={palette[p.m]} from={[p.x0,p.y0,p.z0]} to={[p.x1,p.y1,p.z1]}/>);
 export default function Design() {
-  return <Structure name="ICHIGO KUROSAKI — BANKAI / REFINED STATUE" size={SIZE} viewHeight={760}>{P}</Structure>;
+  return <Structure name="ICHIGO KUROSAKI — BANKAI / LARGE FORMAT SCULPTURE" size={[W,H,L]} viewHeight={900}>{blocks}</Structure>;
 }
